@@ -149,6 +149,66 @@
     return caixa;
   }
 
+  /* ---- Cancelar nota (Notas emitidas e ficha do cliente) ---- */
+  (function montarCancelamento() {
+    var cortina = document.getElementById("cortina-cancelar");
+    if (!cortina) return;
+    var justificativa = document.getElementById("cancelar-justificativa");
+    var confirmacao = document.getElementById("cancelar-confirmacao");
+    var contador = document.getElementById("cancelar-contador");
+    var botao = document.getElementById("btn-confirmar-cancelar");
+    var saida = document.getElementById("cancelar-situacao");
+    var chave = null;
+
+    function liberar() {
+      var letras = justificativa.value.trim().length;
+      contador.textContent = letras < 15 ? "Mínimo de 15 letras (faltam " + (15 - letras) + ")."
+        : letras + " de 255 letras.";
+      botao.disabled = letras < 15 ||
+        (confirmacao && confirmacao.value.trim().toUpperCase() !== "CANCELAR");
+    }
+    justificativa.addEventListener("input", liberar);
+    if (confirmacao) confirmacao.addEventListener("input", liberar);
+
+    document.querySelectorAll("[data-cancelar]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        chave = b.getAttribute("data-cancelar");
+        document.getElementById("cancelar-numero").textContent =
+          b.getAttribute("data-numero") ? "nº " + b.getAttribute("data-numero") : "";
+        document.getElementById("cancelar-cliente").textContent = b.getAttribute("data-cliente") || "—";
+        justificativa.value = "";
+        if (confirmacao) confirmacao.value = "";
+        mostrarSituacao(saida, "");
+        liberar();
+        cortina.hidden = false;
+        justificativa.focus();
+      });
+    });
+    document.getElementById("btn-fechar-cancelar").addEventListener("click", function () {
+      cortina.hidden = true;
+    });
+
+    botao.addEventListener("click", function () {
+      var dados = new FormData();
+      dados.append("motivo", document.getElementById("cancelar-motivo").value);
+      dados.append("justificativa", justificativa.value);
+      if (confirmacao) dados.append("confirmacao", confirmacao.value);
+      botao.disabled = true;
+      mostrarSituacao(saida, "Enviando o cancelamento à Receita...");
+      enviar("/notas/" + encodeURIComponent(chave) + "/cancelar", dados)
+        .then(function (r) {
+          if (!r.dados.ok) {
+            mostrarSituacao(saida, r.dados.mensagem || MSG_ERRO, "erro");
+            liberar();
+            return;
+          }
+          mostrarSituacao(saida, r.dados.mensagem, "ok");
+          setTimeout(function () { location.reload(); }, 1800);
+        })
+        .catch(function () { mostrarSituacao(saida, MSG_SEM_CONEXAO, "erro"); liberar(); });
+    });
+  })();
+
   /* ---- Abas dentro da página (ficha do cliente) ----
      [data-abas] tem botões [data-aba="x"]; cada painel é [data-painel="x"].
      [data-so-com-abas="a b"] só aparece nessas abas (ex.: o botão Salvar).
@@ -658,6 +718,11 @@
     function disparar(modo, textoConfirmacao) {
       var dados = new FormData();
       tomador.anexar(dados);
+      /* Correção de nota: chave da antiga + motivo (só existem nessa tela). */
+      ["substituir", "subst_motivo", "subst_justificativa"].forEach(function (id) {
+        var campo = document.getElementById(id);
+        if (campo) dados.append(id, campo.value);
+      });
       dados.append("servico_ctribnac", document.getElementById("servico_ctribnac").value);
       dados.append("servico_ctribmun", document.getElementById("servico_ctribmun").value);
       dados.append("competencia", document.getElementById("competencia").value);

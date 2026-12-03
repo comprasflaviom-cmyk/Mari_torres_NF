@@ -132,6 +132,11 @@ _COLUNAS_NOVAS_RECIBOS = {
 _COLUNAS_NOVAS_EMISSOES = {
     "n_nfse": "TEXT DEFAULT ''",
     "competencia": "TEXT DEFAULT ''",     # AAAA-MM
+    # Depois de emitida: 'autorizada' | 'cancelada' | 'substituida'.
+    "situacao": "TEXT DEFAULT 'autorizada'",
+    "situacao_em": "TEXT DEFAULT ''",
+    "situacao_motivo": "TEXT DEFAULT ''",
+    "substituida_por": "TEXT DEFAULT ''",  # chave da nota que corrigiu esta
 }
 
 
@@ -467,8 +472,9 @@ class RepositorioEmissoes:
             conexao.execute(
                 """INSERT OR REPLACE INTO emissoes
                    (chave_acesso, documento, tomador, valor_servico, numero_dps,
-                    emitida_em, ambiente, pasta, arquivos, n_nfse, competencia)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    emitida_em, ambiente, pasta, arquivos, n_nfse, competencia,
+                    situacao, situacao_em, situacao_motivo, substituida_por)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     dados.get("chave_acesso"),
                     somente_digitos(dados.get("documento_tomador", "") or ""),
@@ -481,12 +487,38 @@ class RepositorioEmissoes:
                     json.dumps(dados.get("arquivos", {}), ensure_ascii=False),
                     str(dados.get("n_nfse", "") or ""),
                     dados.get("competencia", "") or "",
+                    dados.get("situacao") or "autorizada",
+                    dados.get("situacao_em") or "",
+                    dados.get("situacao_motivo") or "",
+                    dados.get("substituida_por") or "",
                 ),
             )
             linha = conexao.execute(
                 "SELECT * FROM emissoes WHERE chave_acesso = ?", (dados.get("chave_acesso"),)
             ).fetchone()
         if publicar and linha:
+            sincronizacao.publicar(self.banco.caminho, "nota", sincronizacao.carga("nota", dict(linha)))
+
+    def buscar(self, chave: str) -> dict | None:
+        with self.banco._conectar() as conexao:
+            linha = conexao.execute("SELECT * FROM emissoes WHERE chave_acesso = ?", (chave,)).fetchone()
+        if not linha:
+            return None
+        registro = dict(linha)
+        registro["arquivos"] = json.loads(registro.get("arquivos") or "{}")
+        return registro
+
+    def marcar_situacao(self, chave: str, situacao: str, motivo: str = "",
+                        substituida_por: str = "") -> None:
+        """Nota cancelada ou substituída depois de emitida."""
+        with self.banco._conectar() as conexao:
+            conexao.execute(
+                "UPDATE emissoes SET situacao = ?, situacao_em = ?, situacao_motivo = ?, "
+                "substituida_por = ? WHERE chave_acesso = ?",
+                (situacao, datetime.now().isoformat(timespec="seconds"), motivo, substituida_por, chave),
+            )
+            linha = conexao.execute("SELECT * FROM emissoes WHERE chave_acesso = ?", (chave,)).fetchone()
+        if linha:
             sincronizacao.publicar(self.banco.caminho, "nota", sincronizacao.carga("nota", dict(linha)))
 
     def listar(self, busca: str = "", limite: int = 500, documento: str = "") -> list[dict]:

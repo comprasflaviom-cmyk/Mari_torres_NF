@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set pagina_atual = 'historico' %}
+{% import "_nota_acoes.html" as nota_ui with context %}
 {% block conteudo %}
 <h1>Notas emitidas</h1>
 <p class="subtitulo">Todas as notas emitidas por este computador, da mais nova para a mais antiga.</p>
@@ -37,7 +38,7 @@
       <tr>
         <td title="Chave de acesso: {{ nota.chave_acesso }}">
           <strong>{{ nota.n_nfse or '—' }}</strong>
-          {% if nota.ambiente and nota.ambiente != 'producao' %}<span class="etiqueta etiqueta-neutra">teste</span>{% endif %}
+          {{ nota_ui.situacao(nota) }}
         </td>
         <td>
           {% if nota.documento %}<a href="/clientes/editar/{{ nota.documento }}#notas">{{ nota.tomador or '—' }}</a>
@@ -48,15 +49,7 @@
         <td class="numerico">R$ {{ nota.valor_servico | moeda }}</td>
         <td class="discreto">{{ nota.emitida_em | data(true) }}</td>
         <td>
-          {% if nota.chave_acesso %}
-            <a class="botao botao-pequeno" href="/danfse/{{ nota.chave_acesso }}" target="_blank"
-               title="Abre o PDF da nota (para conferir, imprimir ou salvar)">PDF</a>
-            <button class="botao botao-pequeno" type="button"
-                    data-testar="/historico/reenviar/{{ nota.chave_acesso }}"
-                    data-saida="reenvio-{{ loop.index }}" data-aguarde="Enviando..."
-                    title="Manda o PDF e o XML para o e-mail do cliente">Reenviar e-mail</button>
-            <span id="reenvio-{{ loop.index }}" class="discreto"></span>
-          {% endif %}
+          {% if nota.chave_acesso %}{{ nota_ui.acoes(nota, 'nota-' ~ loop.index) }}{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -69,4 +62,5 @@
   <p>{{ 'Nenhuma nota corresponde à busca.' if busca else 'Nenhuma nota emitida ainda.' }}</p>
 </div>
 {% endif %}
+{% include "_cancelar_nota.html" %}
 {% endblock %}

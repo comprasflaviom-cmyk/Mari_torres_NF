@@ -8,7 +8,7 @@ from typing import Any
 
 import requests
 
-from .config import Configuracao, ROTA_CONSULTA_CHAVE, ROTA_EMISSAO
+from .config import Configuracao, ROTA_CONSULTA_CHAVE, ROTA_EMISSAO, ROTA_EVENTOS
 
 
 @dataclass
@@ -20,6 +20,21 @@ class RespostaEmissao:
     chave_acesso: str | None = None
     id_dps: str | None = None
     xml_nfse: bytes | None = None       # XML da NFS-e já descomprimido
+    mensagens: list[str] = field(default_factory=list)
+    corpo_bruto: dict[str, Any] | str | None = None
+
+    @property
+    def motivo_erro(self) -> str:
+        return " | ".join(self.mensagens) or f"HTTP {self.status_http} sem detalhamento."
+
+
+@dataclass
+class RespostaEvento:
+    """Resultado de um pedido de evento (ex.: cancelamento)."""
+
+    registrado: bool
+    status_http: int
+    xml_evento: bytes | None = None     # evento processado, assinado pela Sefin
     mensagens: list[str] = field(default_factory=list)
     corpo_bruto: dict[str, Any] | str | None = None
 
@@ -76,6 +91,33 @@ class ClienteNFSe:
             status_http=resposta.status_code,
             mensagens=_extrair_mensagens(corpo, chave="erros")
             or [str(corpo)[:500]],
+            corpo_bruto=corpo,
+        )
+
+    # -- Eventos ------------------------------------------------------------
+    def registrar_evento(self, chave_acesso: str, pedido_gzip_b64: str) -> RespostaEvento:
+        """POST /nfse/{chave}/eventos — cancelamento e demais eventos da nota."""
+        from .assinatura import desempacotar_retorno
+
+        url = f"{self.base}{ROTA_EVENTOS.format(chave=chave_acesso)}"
+        resposta = self._requisitar_com_retentativa(
+            "POST", url, json={"pedidoRegistroEventoXmlGZipB64": pedido_gzip_b64}
+        )
+        try:
+            corpo = resposta.json()
+        except ValueError:
+            corpo = resposta.text
+        if resposta.status_code in (200, 201) and isinstance(corpo, dict):
+            xml_b64 = corpo.get("eventoXmlGZipB64")
+            return RespostaEvento(
+                registrado=True, status_http=resposta.status_code,
+                xml_evento=desempacotar_retorno(xml_b64) if xml_b64 else None,
+                mensagens=_extrair_mensagens(corpo, chave="alertas"), corpo_bruto=corpo,
+            )
+        return RespostaEvento(
+            registrado=False, status_http=resposta.status_code,
+            mensagens=(_extrair_mensagens(corpo, chave="erros")
+                       or _extrair_mensagens(corpo, chave="erro") or [str(corpo)[:500]]),
             corpo_bruto=corpo,
         )
 

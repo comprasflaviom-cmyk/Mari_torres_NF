@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set pagina_atual = 'clientes' %}
+{% import "_nota_acoes.html" as nota_ui with context %}
 {% block conteudo %}
 {% set editando = cliente and cliente.criado_em %}
 <div class="cabecalho-pagina">
@@ -204,16 +205,12 @@
       <tbody>
         {% for n in notas %}
         <tr>
-          <td><strong>{{ n.n_nfse or '—' }}</strong>{% if n.ambiente and n.ambiente != 'producao' %} <span class="etiqueta etiqueta-neutra">teste</span>{% endif %}</td>
+          <td><strong>{{ n.n_nfse or '—' }}</strong> {{ nota_ui.situacao(n) }}</td>
           <td>{{ n.competencia | competencia }}</td>
           <td class="numerico">R$ {{ n.valor_servico | moeda }}</td>
           <td class="discreto">{{ n.emitida_em | data }}</td>
           <td>
-            <a class="botao botao-pequeno" href="/danfse/{{ n.chave_acesso }}" target="_blank">PDF</a>
-            <button class="botao botao-pequeno" type="button"
-                    data-testar="/historico/reenviar/{{ n.chave_acesso }}"
-                    data-saida="nota-{{ loop.index }}" data-aguarde="Enviando...">Reenviar e-mail</button>
-            <span id="nota-{{ loop.index }}" class="discreto"></span>
+            {{ nota_ui.acoes(n, 'nota-' ~ loop.index) }}
           </td>
         </tr>
         {% endfor %}
@@ -258,5 +255,6 @@
   </div>
   {% endif %}
 </section>
+{% include "_cancelar_nota.html" %}
 {% endif %}
 {% endblock %}

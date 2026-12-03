@@ -42,13 +42,26 @@ EXPLICACOES = {
         "A nota saiu com um detalhe técnico de formato que a Receita não aceita. "
         "Isso é do aplicativo, não do seu cadastro: avise o suporte."
     ),
+    # Cancelamento de nota já emitida
+    "E0840": (
+        "A Receita diz que esta nota já tem um cancelamento (ou uma correção) registrado. "
+        "Confira a situação dela no portal nfse.gov.br → Notas emitidas."
+    ),
+    "E0822": (
+        "Parece que passou o prazo que a prefeitura dá para cancelar direto. Nesse caso o "
+        "cancelamento vira um pedido de análise, feito no portal nfse.gov.br; fale com o contador."
+    ),
 }
 
 FECHO = "A nota não foi emitida e o número não foi gasto: corrija e emita de novo."
 
 
-def explicar(mensagens: list[str]) -> str:
-    """Explicação simples das rejeições reconhecidas, ou "" se nenhuma for."""
+def explicar(mensagens: list[str], fecho: bool = True) -> str:
+    """Explicação simples das rejeições reconhecidas, ou "" se nenhuma for.
+
+    `fecho=False` para recusas que não são de emissão (ex.: cancelamento), em
+    que "o número não foi gasto" não se aplica.
+    """
     codigos: list[str] = []
     for mensagem in mensagens:
         for codigo in re.findall(r"E\d{4}", mensagem):
@@ -56,4 +69,4 @@ def explicar(mensagens: list[str]) -> str:
                 codigos.append(codigo)
     if not codigos:
         return ""
-    return " ".join(EXPLICACOES[c] for c in codigos) + " " + FECHO
+    return " ".join(EXPLICACOES[c] for c in codigos) + (" " + FECHO if fecho else "")

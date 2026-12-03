@@ -135,14 +135,24 @@ PERFIS["sha256"] = PERFIS["moderno"]
 
 def assinar_dps(xml_dps: bytes, cert: CertificadoA1) -> bytes:
     """Assina o XML da DPS e devolve o XML assinado em bytes."""
-    try:
-        raiz = etree.fromstring(xml_dps)
-    except etree.XMLSyntaxError as exc:
-        raise ErroAssinatura(f"XML da DPS malformado: {exc}") from exc
+    return _assinar(xml_dps, "infDPS", "da DPS", cert)
 
-    inf_dps = raiz.find(f"{{{NAMESPACE_DPS}}}infDPS")
+
+def assinar_evento(xml_pedido: bytes, cert: CertificadoA1) -> bytes:
+    """Assina o pedido de registro de evento (cancelamento etc.): mesmo perfil da DPS,
+    com a referência no Id do <infPedReg>."""
+    return _assinar(xml_pedido, "infPedReg", "do pedido de evento", cert)
+
+
+def _assinar(xml: bytes, elemento: str, rotulo: str, cert: CertificadoA1) -> bytes:
+    try:
+        raiz = etree.fromstring(xml)
+    except etree.XMLSyntaxError as exc:
+        raise ErroAssinatura(f"XML {rotulo} malformado: {exc}") from exc
+
+    inf_dps = raiz.find(f"{{{NAMESPACE_DPS}}}{elemento}")
     if inf_dps is None or not inf_dps.get("Id"):
-        raise ErroAssinatura("Elemento <infDPS> sem atributo Id — não é possível assinar.")
+        raise ErroAssinatura(f"Elemento <{elemento}> sem atributo Id — não é possível assinar.")
 
     escolha = os.getenv("ASSINATURA_ALGORITMO", "classico").strip().lower()
     if escolha not in PERFIS:

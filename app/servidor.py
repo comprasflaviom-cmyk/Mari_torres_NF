@@ -32,7 +32,11 @@ from fastapi.templating import Jinja2Templates
 from lxml import etree
 
 from nfse import armazenamento_config as ac
+from nfse.assinatura import assinar_evento, empacotar_para_envio
 from nfse.certificado import ErroCertificado, carregar_certificado, criar_sessao_mtls
+from nfse.cliente import ClienteNFSe
+from nfse.eventos import MOTIVOS_CANCELAMENTO, ErroEvento, montar_pedido_cancelamento
+from nfse.rejeicoes import explicar
 from nfse.config import ROTA_CONSULTA_CHAVE
 from nfse.danfse import gerar_danfse_do_arquivo, resumo_para_email
 from nfse.estado import ControleEmissao
@@ -650,6 +654,62 @@ def criar_app(guardiao: Guardiao | None = None) -> FastAPI:
         return FileResponse(pdf, media_type="application/pdf",
                             headers={"Content-Disposition": f'inline; filename="{pdf.name}"'})
 
+    @app.post("/notas/{chave}/cancelar")
+    async def cancelar_nota(requisicao: Request, chave: str):
+        """Cancela na Receita uma NFS-e já emitida (evento e101101)."""
+        formulario = await requisicao.form()
+        config = _carregar_config_tolerante()
+        repo = repositorio_emissoes()
+        nota = repo.buscar(chave)
+        if nota is None:
+            return JSONResponse({"ok": False, "mensagem": "Nota não encontrada no histórico."}, 404)
+        rotulo = f"NFS-e nº {nota.get('n_nfse')}" if nota.get("n_nfse") else "Esta nota"
+        if (nota.get("situacao") or "autorizada") != "autorizada":
+            return JSONResponse({"ok": False, "mensagem": f"{rotulo} já está {_SITUACAO[nota['situacao']]}."}, 409)
+        if (nota.get("ambiente") or "producao") != config.ambiente:
+            return JSONResponse({"ok": False, "mensagem": (
+                f"{rotulo} foi emitida no {_modo(nota.get('ambiente') or 'producao')}, e o app está no "
+                f"{_modo(config.ambiente)}. Mude o modo em Configuração para cancelá-la."
+            )}, 409)
+        if pendencias := config.pendencias():
+            return JSONResponse({"ok": False, "mensagem": "Configuração incompleta: " + " ".join(pendencias)}, 400)
+        if config.ambiente == "producao" and \
+                str(formulario.get("confirmacao", "")).strip().upper() != CONFIRMACAO_CANCELAMENTO:
+            return JSONResponse({"ok": False, "mensagem": (
+                f'Para cancelar uma nota real, digite exatamente "{CONFIRMACAO_CANCELAMENTO}".'
+            )}, 400)
+
+        motivo = str(formulario.get("motivo", ""))
+        try:
+            pedido = montar_pedido_cancelamento(
+                chave, config.prestador_cnpj, config.para_configuracao().tp_amb,
+                motivo, str(formulario.get("justificativa", "")),
+            )
+        except ErroEvento as exc:
+            return JSONResponse({"ok": False, "mensagem": str(exc)}, 400)
+
+        try:
+            resposta = _registrar_evento_na_receita(config, chave, pedido)
+        except ErroCertificado as exc:
+            return JSONResponse({"ok": False, "mensagem": f"Certificado: {exc}"}, 400)
+        except Exception as exc:  # noqa: BLE001 — rede/TLS vira mensagem, não traceback
+            return JSONResponse({"ok": False, "mensagem": (
+                f"Não foi possível falar com a Receita: {exc}. Nada foi cancelado; tente de novo."
+            )}, 502)
+        if not resposta.registrado:
+            explicacao = explicar(resposta.mensagens, fecho=False)
+            return JSONResponse({"ok": False, "mensagem": (
+                f"A Receita recusou o cancelamento: {resposta.motivo_erro}"
+                + (f" → O que fazer: {explicacao}" if explicacao else "")
+            )}, 422)
+
+        justificativa = " ".join(str(formulario.get("justificativa", "")).split())
+        descricao = f"{MOTIVOS_CANCELAMENTO[motivo]}: {justificativa}"
+        _guardar_evento_da_nota(config, chave, resposta.xml_evento, "cancelamento",
+                                {"situacao": "cancelada", "situacao_motivo": descricao})
+        repo.marcar_situacao(chave, "cancelada", descricao)
+        return JSONResponse({"ok": True, "mensagem": f"{rotulo} cancelada na Receita."})
+
     @app.post("/historico/reenviar/{chave}")
     def reenviar_email(chave: str):
         """Manda de novo ao tomador o PDF e o XML de uma nota já emitida.
@@ -1027,6 +1087,51 @@ def organizar_pasta_de_notas() -> int:
     except Exception:  # noqa: BLE001
         logging.getLogger(__name__).exception("Falha ao organizar a pasta de notas")
         return 0
+
+
+CONFIRMACAO_CANCELAMENTO = "CANCELAR"
+_SITUACAO = {"cancelada": "cancelada", "substituida": "substituída por outra (corrigida)"}
+
+
+def _registrar_evento_na_receita(config: ac.ConfiguracaoApp, chave: str, pedido: bytes):
+    """Assina com o certificado e envia o evento. Separado para os testes trocarem."""
+    configuracao = config.para_configuracao()
+    certificado = carregar_certificado(configuracao)
+    certificado.validar_vigencia()
+    cliente = ClienteNFSe(configuracao, criar_sessao_mtls(certificado))
+    return cliente.registrar_evento(chave, empacotar_para_envio(assinar_evento(pedido, certificado)))
+
+
+def _guardar_evento_da_nota(config: ac.ConfiguracaoApp, chave: str, xml_evento: bytes | None,
+                            nome: str, situacao: dict) -> None:
+    """Guarda o retorno da Receita ao lado da nota e anota a situação no "- dados.json".
+
+    Falha aqui não desfaz nada: o evento já está registrado na Receita.
+    """
+    try:
+        xml, _ = _arquivos_da_nota(chave)
+    except ErroNotaArquivada:
+        return
+    arquivos = []
+    if xml_evento:
+        destino = xml.with_name(f"{xml.stem} - {nome}.xml")
+        destino.write_bytes(xml_evento)
+        arquivos.append(destino)
+    meta = metadados_ao_lado(xml)
+    if meta.is_file():
+        try:
+            dados = json.loads(meta.read_text(encoding="utf-8"))
+            dados.update(situacao, situacao_em=datetime.now().isoformat(timespec="seconds"))
+            meta.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+            arquivos.append(meta)
+        except (json.JSONDecodeError, OSError):
+            pass
+    espelho = Espelho(config.destino_backup(), serie=config.serie_dps)
+    if espelho.ativo:
+        try:
+            espelho.copiar(arquivos, config.para_configuracao().diretorio_notas)
+        except OSError:
+            pass
 
 
 def _documento_do_tomador(xml: bytes) -> str:

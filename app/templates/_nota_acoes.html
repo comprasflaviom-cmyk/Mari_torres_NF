@@ -1,0 +1,29 @@
+{# Situação e botões de uma nota emitida — usados em Notas emitidas e na ficha do cliente. #}
+{% macro situacao(n) -%}
+  {% if n.situacao == 'cancelada' %}
+    <span class="etiqueta etiqueta-erro" title="{{ n.situacao_motivo }}">cancelada</span>
+  {% elif n.situacao == 'substituida' %}
+    <span class="etiqueta etiqueta-atencao" title="{{ n.situacao_motivo }}">corrigida por outra</span>
+  {% endif %}
+  {% if n.ambiente and n.ambiente != 'producao' %}<span class="etiqueta etiqueta-neutra">teste</span>{% endif %}
+{%- endmacro %}
+
+{% macro acoes(n, prefixo) -%}
+  <a class="botao botao-pequeno" href="/danfse/{{ n.chave_acesso }}" target="_blank"
+     title="Abre o PDF da nota (para conferir, imprimir ou salvar)">PDF</a>
+  {% if (n.situacao or 'autorizada') == 'autorizada' %}
+    <button class="botao botao-pequeno" type="button"
+            data-testar="/historico/reenviar/{{ n.chave_acesso }}"
+            data-saida="{{ prefixo }}" data-aguarde="Enviando..."
+            title="Manda o PDF e o XML para o e-mail do cliente">Reenviar e-mail</button>
+    {# Corrigir/cancelar só no mesmo modo (teste/real) em que a nota foi emitida. #}
+    {% if (n.ambiente or 'producao') == ambiente %}
+    <a class="botao botao-pequeno" href="/avulsa?substituir={{ n.chave_acesso }}"
+       title="Emite uma nota nova com os dados certos; a Receita cancela esta automaticamente">Corrigir</a>
+    <button class="botao botao-pequeno botao-cancelar-nota" type="button"
+            data-cancelar="{{ n.chave_acesso }}" data-numero="{{ n.n_nfse }}" data-cliente="{{ n.tomador }}"
+            title="Cancela a nota na Receita">Cancelar</button>
+    {% endif %}
+  {% endif %}
+  <span id="{{ prefixo }}" class="discreto"></span>
+{%- endmacro %}

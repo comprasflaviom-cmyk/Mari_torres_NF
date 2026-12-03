@@ -1379,3 +1379,115 @@ def test_imagem_invalida_no_recibo_avisa_e_nao_quebra(cliente):
     assert "imagem_invalida=logo" in resposta.headers["location"]
     assert ac.carregar().recibo_logo == ""
     assert "Não deu para usar a imagem" in cliente.get(resposta.headers["location"]).text
+
+
+# ---------------------------------------------------------------------------
+# Cancelar e corrigir nota já emitida
+# ---------------------------------------------------------------------------
+def _nota_no_historico(dados_app, config, linha, ambiente="homologacao"):
+    """Uma nota autorizada, arquivada na pasta e registrada no histórico."""
+    from app.rotas_clientes import repositorio_emissoes
+    from nfse.armazenamento import salvar_nota
+    from nfse.cliente import RespostaEmissao
+    from tests.conftest import CHAVE_EXEMPLO, montar_nfse_xml
+
+    resposta = RespostaEmissao(autorizada=True, status_http=201, chave_acesso=CHAVE_EXEMPLO,
+                               xml_nfse=montar_nfse_xml(config, linha))
+    arquivos = salvar_nota(dados_app / "notas", dt.date(2026, 10, 1), linha, resposta, b"<DPS/>",
+                           ambiente=ambiente)
+    repositorio_emissoes().registrar({
+        "chave_acesso": CHAVE_EXEMPLO, "documento_tomador": linha.documento_tomador,
+        "tomador": linha.razao_social, "valor_servico": str(linha.valor_servico), "n_nfse": "84",
+        "competencia": "2026-10", "emitida_em": "2026-10-05T10:00:00", "ambiente": ambiente,
+        "arquivos": arquivos,
+    }, publicar=False)
+    return CHAVE_EXEMPLO, Path(arquivos["xml_nfse"])
+
+
+def _cancelar(cliente, chave, **campos):
+    dados = {"motivo": "1", "justificativa": "Nota emitida em duplicidade"}
+    dados.update(campos)
+    return cliente.post(f"/notas/{chave}/cancelar", headers={NOME_HEADER: TOKEN}, data=dados)
+
+
+def test_cancelar_nota_registra_na_receita_e_marca_no_historico(cliente, dados_app, config, linha, monkeypatch):
+    from app.rotas_clientes import repositorio_emissoes
+    from nfse.cliente import RespostaEvento
+
+    chave, xml = _nota_no_historico(dados_app, config, linha)
+    enviados = []
+
+    def receita(config_app, chave_nota, pedido):
+        enviados.append(pedido)
+        return RespostaEvento(registrado=True, status_http=201, xml_evento=b"<evento>ok</evento>")
+
+    monkeypatch.setattr("app.servidor._registrar_evento_na_receita", receita)
+    resposta = _cancelar(cliente, chave)
+    assert resposta.status_code == 200, resposta.text
+    assert "cancelada" in resposta.json()["mensagem"]
+
+    assert b"<cMotivo>1</cMotivo>" in enviados[0]
+    nota = repositorio_emissoes().buscar(chave)
+    assert nota["situacao"] == "cancelada"
+    assert "Erro na emissão: Nota emitida em duplicidade" == nota["situacao_motivo"]
+    assert xml.with_name(f"{xml.stem} - cancelamento.xml").read_bytes() == b"<evento>ok</evento>"
+    meta = json.loads(xml.with_name(f"{xml.stem} - dados.json").read_text(encoding="utf-8"))
+    assert meta["situacao"] == "cancelada"
+
+    html = cliente.get("/historico").text
+    assert "cancelada" in html and f'data-cancelar="{chave}"' not in html
+    assert _cancelar(cliente, chave).status_code == 409          # não cancela duas vezes
+
+
+def test_cancelamento_recusado_explica(cliente, dados_app, config, linha, monkeypatch):
+    from app.rotas_clientes import repositorio_emissoes
+    from nfse.cliente import RespostaEvento
+
+    chave, _ = _nota_no_historico(dados_app, config, linha)
+    monkeypatch.setattr("app.servidor._registrar_evento_na_receita", lambda *a: RespostaEvento(
+        registrado=False, status_http=400, mensagens=["[E0840] Evento já vinculado"]))
+    resposta = _cancelar(cliente, chave)
+    assert resposta.status_code == 422
+    assert "O que fazer" in resposta.json()["mensagem"]
+    assert "número não foi gasto" not in resposta.json()["mensagem"]
+    assert repositorio_emissoes().buscar(chave)["situacao"] == "autorizada"
+
+
+def test_cancelar_valida_motivo_e_exige_frase_no_modo_real(cliente, dados_app, config, linha, monkeypatch):
+    chave, _ = _nota_no_historico(dados_app, config, linha, ambiente="producao")
+    configuracao = ac.carregar()
+    configuracao.ambiente = "producao"
+    ac.salvar(configuracao)
+    assert "CANCELAR" in _cancelar(cliente, chave).json()["mensagem"]
+    resposta = _cancelar(cliente, chave, justificativa="curta", confirmacao="cancelar")
+    assert "15 letras" in resposta.json()["mensagem"]
+
+
+def test_corrigir_nota_pre_preenche_e_emite_com_subst(cliente, dados_app, config, linha, monkeypatch):
+    from app.rotas_clientes import repositorio_emissoes
+
+    chave, _ = _nota_no_historico(dados_app, config, linha)
+    html = cliente.get(f"/avulsa?substituir={chave}").text
+    assert "Corrigir a NFS-e nº 84" in html
+    assert f'id="substituir" value="{chave}"' in html
+    assert linha.descricao in html
+
+    pacotes = []
+    emissor = _emissor_falso(ac.carregar(), "CHAVE-NOVA")
+    original_emitir = emissor.cliente.emitir
+    emissor.cliente.emitir = lambda pacote: pacotes.append(pacote) or original_emitir(pacote)
+    monkeypatch.setattr("app.rotas_clientes.montar_emissor", lambda *a, **k: emissor)
+    resposta = _avulsa(cliente, documento="", tipo_tomador="novo",
+                       novo_documento=linha.documento_tomador, novo_razao_social=linha.razao_social,
+                       valor="1.234,56", substituir=chave, subst_motivo="99",
+                       subst_justificativa="Valor digitado errado na nota", modo="emitir")
+    assert resposta.status_code == 200, resposta.text
+    cliente.get("/emitir/eventos")
+
+    from nfse.assinatura import desempacotar_retorno
+    dps = desempacotar_retorno(pacotes[0])
+    assert f"<chSubstda>{chave}</chSubstda>".encode() in dps
+    antiga = repositorio_emissoes().buscar(chave)
+    assert antiga["situacao"] == "substituida" and antiga["substituida_por"] == "CHAVE-NOVA"
+    # Nota já corrigida não pode ser corrigida de novo.
+    assert "já foi cancelada ou corrigida" in cliente.get(f"/avulsa?substituir={chave}").text

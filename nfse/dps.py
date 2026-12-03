@@ -187,6 +187,8 @@ def montar_dps(
             "dCompet": competencia.isoformat(),
             "tpEmit": 1,                     # 1 = emitido pelo próprio prestador
             "cLocEmi": config.prestador.codigo_municipio,
+            # Correção de nota já emitida: no esquema, <subst> vem logo antes de <prest>.
+            **({"subst": _bloco_substituicao(linha.substituicao)} if linha.substituicao else {}),
             "prest": bloco_prestador,
             "toma": bloco_tomador,
             "serv": bloco_servico,
@@ -205,6 +207,13 @@ _CAMPOS_OBRIGATORIOS_ENDERECO = (
     ("Numero", "número"),
     ("Bairro", "bairro"),
 )
+
+
+def _bloco_substituicao(subst: dict) -> dict[str, str]:
+    bloco = {"chSubstda": subst["chave"], "cMotivo": subst.get("motivo") or "99"}
+    if subst.get("justificativa"):
+        bloco["xMotivo"] = subst["justificativa"]
+    return bloco
 
 
 class ErroDPS(ValueError):

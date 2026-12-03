@@ -44,6 +44,7 @@ ENDPOINTS = {
 # Rotas do contrato REST da Sefin Nacional
 ROTA_EMISSAO = "/nfse"                     # POST  -> envia a DPS
 ROTA_CONSULTA_CHAVE = "/nfse/{chave}"      # GET   -> consulta NFS-e pela chave
+ROTA_EVENTOS = "/nfse/{chave}/eventos"     # POST  -> cancelamento e outros eventos
 # Não há rota de DANFSe: a API de download foi desligada em 03/08/2026 (NT
 # 008/2026) e o PDF passou a ser gerado localmente — ver nfse/danfse.py.
 

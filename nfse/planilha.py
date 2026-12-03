@@ -55,6 +55,9 @@ class LinhaFaturamento:
     # Códigos de serviço só desta nota (nota manual). None = os da Configuração.
     codigo_tributacao_nacional: str | None = None
     codigo_tributacao_municipal: str | None = None
+    # Correção de nota já emitida: {"chave": ..., "motivo": "99", "justificativa": ...}.
+    # Vira o grupo <subst> da DPS; autorizada a nova, a Receita cancela a antiga.
+    substituicao: dict | None = None
 
     def codigos_de_servico(self, padrao_nacional: str, padrao_municipal: str) -> tuple[str, str]:
         """(cTribNac, cTribMun) que vão nesta nota."""

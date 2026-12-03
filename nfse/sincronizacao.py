@@ -283,6 +283,14 @@ def _aplicar_nota(conexao, dados: dict) -> None:
         f"VALUES ({', '.join('?' for _ in colunas)}, '{{}}', '')",
         [dados[c] for c in colunas],
     )
+    # Cancelada/substituída em outro computador: vale aqui também (não volta atrás).
+    if (dados.get("situacao") or "autorizada") != "autorizada":
+        conexao.execute(
+            "UPDATE emissoes SET situacao = ?, situacao_em = ?, situacao_motivo = ?, "
+            "substituida_por = ? WHERE chave_acesso = ? AND situacao = 'autorizada'",
+            (dados["situacao"], dados.get("situacao_em") or "", dados.get("situacao_motivo") or "",
+             dados.get("substituida_por") or "", dados["chave_acesso"]),
+        )
 
 
 def caminho_recibo_espelhado(pasta: Path, data: str, nome: str) -> Path:

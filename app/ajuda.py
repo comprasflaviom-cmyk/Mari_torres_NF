@@ -245,4 +245,15 @@ AJUDA: dict[str, str] = {
     "recibo_maiusculas": "Deixa o texto do recibo todo em maiúsculas, como no seu modelo.",
     "recibo_mostrar_numero": "Mostra \"Recibo nº 1-0001\" pequeno no canto de cima. A numeração existe de qualquer jeito.",
     "recibo_aviso_nao_fiscal": "Escreve, bem pequeno, que o recibo não é nota fiscal. Opcional.",
+    # ---------------- Corrigir / cancelar nota ----------------
+    "subst_motivo": (
+        "Por que a nota está sendo corrigida. Para dado digitado errado (valor, descrição, "
+        "cliente), use \"Outros\". Os demais são casos fiscais específicos — na dúvida, pergunte ao contador."
+    ),
+    "subst_justificativa": "Opcional: conte o que mudou (ex.: \"Valor digitado errado\"). Mínimo de 15 letras.",
+    "cancelar-motivo": (
+        "Erro na emissão: a nota não devia ter saído assim. Serviço não prestado: o serviço não "
+        "aconteceu. Outros: qualquer outro motivo."
+    ),
+    "cancelar-justificativa": "Uma frase curta explicando o cancelamento. Vai junto para a Receita.",
 }

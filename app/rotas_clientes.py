@@ -22,6 +22,7 @@ from nfse.clientes import (
     RepositorioClientes,
     RepositorioEmissoes,
 )
+from nfse.eventos import MOTIVOS_SUBSTITUICAO, ErroEvento, dados_para_correcao, validar_justificativa
 from nfse.planilha import LinhaFaturamento, somente_digitos
 from nfse.servico import OpcoesEmissao, montar_emissor
 
@@ -164,12 +165,24 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
     # Nota avulsa
     # ------------------------------------------------------------------
     @app.get("/avulsa", response_class=HTMLResponse)
-    def tela_avulsa(requisicao: Request, documento: str = ""):
+    def tela_avulsa(requisicao: Request, documento: str = "", substituir: str = ""):
+        correcao = _dados_da_correcao(substituir) if substituir else None
+        if isinstance(correcao, str):
+            return pagina(requisicao, "erro.html", titulo="Não dá para corrigir esta nota",
+                          mensagem=correcao)
+        clientes = repositorio_clientes().listar(apenas_ativos=True)
+        if correcao:
+            documento = correcao["tomador"]["documento"]
+        no_cadastro = any(c.documento == somente_digitos(documento) for c in clientes)
         return pagina(
             requisicao, "avulsa.html",
-            clientes=repositorio_clientes().listar(apenas_ativos=True),
+            clientes=clientes,
             selecionado=somente_digitos(documento),
-            competencia_padrao=date.today().strftime("%Y-%m"),
+            # Tomador fora do cadastro: os campos de "Outro tomador" já vêm da nota original.
+            novo=correcao["tomador"] if correcao and not no_cadastro else None,
+            competencia_padrao=(correcao or {}).get("competencia") or date.today().strftime("%Y-%m"),
+            correcao=correcao,
+            motivos_substituicao=MOTIVOS_SUBSTITUICAO,
             trabalho=ESTADO.trabalho.resumo(),
         )
 
@@ -182,7 +195,7 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
                 {"ok": False, "mensagem": "Configuração incompleta: " + " ".join(pendencias)}, 400
             )
 
-        from .servidor import _conflito_de_maquina, _mensagem_conflito, _registrar_no_historico
+        from .servidor import _conflito_de_maquina, _mensagem_conflito
         if outra := _conflito_de_maquina(config):
             return JSONResponse({"ok": False, "mensagem": _mensagem_conflito(config, outra)}, 409)
 
@@ -212,6 +225,23 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
         except ValueError:
             return JSONResponse({"ok": False, "mensagem": "Competência inválida."}, 400)
 
+        substituicao = None
+        if chave_antiga := str(formulario.get("substituir", "")).strip():
+            correcao = _dados_da_correcao(chave_antiga)
+            if isinstance(correcao, str):
+                return JSONResponse({"ok": False, "mensagem": correcao}, 409)
+            motivo = str(formulario.get("subst_motivo", "99"))
+            if motivo not in MOTIVOS_SUBSTITUICAO:
+                return JSONResponse({"ok": False, "mensagem": "Escolha o motivo da correção."}, 400)
+            justificativa = str(formulario.get("subst_justificativa", "")).strip()
+            if justificativa:
+                try:
+                    justificativa = validar_justificativa(justificativa)
+                except ErroEvento as exc:
+                    return JSONResponse({"ok": False, "mensagem": str(exc)}, 400)
+            substituicao = {"chave": chave_antiga, "motivo": motivo, "justificativa": justificativa,
+                            "n_nfse": correcao.get("n_nfse", "")}
+
         dry_run = str(formulario.get("modo", "simular")) != "emitir"
         if not dry_run and config.ambiente == "producao":
             from .servidor import CONFIRMACAO_PRODUCAO
@@ -232,6 +262,7 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
             enviar_email=cliente.receber_por_email,
             codigo_tributacao_nacional=codigos[0] if codigos else None,
             codigo_tributacao_municipal=codigos[1] if codigos else None,
+            substituicao=substituicao,
         )
 
         if salvar_novo and not dry_run:
@@ -246,14 +277,64 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
                     config.para_configuracao(), config.para_configuracao_email()
                 ),
                 linhas=[linha],
-                opcoes=OpcoesEmissao(competencia=competencia, dry_run=dry_run),
+                # A nota corrigida pode repetir cliente/valor/descrição da antiga:
+                # a trava contra nota em dobro não vale para ela.
+                opcoes=OpcoesEmissao(competencia=competencia, dry_run=dry_run,
+                                     reemitir=substituicao is not None),
                 ambiente=config.ambiente,
-                ao_autorizar=_registrar_no_historico(config.ambiente),
+                ao_autorizar=_ao_autorizar_avulsa(config.ambiente, substituicao),
             )
         except LoteEmAndamento as exc:
             return JSONResponse({"ok": False, "mensagem": str(exc)}, 409)
 
         return JSONResponse({"ok": True, "total": 1, "dry_run": dry_run})
+
+
+def _ao_autorizar_avulsa(ambiente: str, substituicao: dict | None):
+    """Registra no histórico e, na correção, marca a nota antiga como substituída."""
+    from .servidor import _registrar_no_historico
+
+    registrar = _registrar_no_historico(ambiente)
+
+    def ao_autorizar(registro: dict) -> None:
+        registrar(registro)
+        if substituicao and registro.get("chave_acesso"):
+            nova = f"nº {registro['n_nfse']}" if registro.get("n_nfse") else "nova"
+            repositorio_emissoes().marcar_situacao(
+                substituicao["chave"], "substituida",
+                f"Corrigida pela NFS-e {nova}. "
+                + MOTIVOS_SUBSTITUICAO.get(substituicao["motivo"], "")
+                + (f": {substituicao['justificativa']}" if substituicao.get("justificativa") else ""),
+                substituida_por=registro["chave_acesso"],
+            )
+
+    return ao_autorizar
+
+
+def _dados_da_correcao(chave: str) -> dict | str:
+    """Dados da nota a corrigir, ou a mensagem dizendo por que não dá."""
+    from .servidor import ErroNotaArquivada, _arquivos_da_nota, _carregar_config_tolerante
+
+    nota = repositorio_emissoes().buscar(chave)
+    if nota is None:
+        return "Nota não encontrada no histórico."
+    if (nota.get("situacao") or "autorizada") != "autorizada":
+        return "Esta nota já foi cancelada ou corrigida antes — não dá para corrigir de novo."
+    config = _carregar_config_tolerante()
+    if (nota.get("ambiente") or "producao") != config.ambiente:
+        return "Esta nota é de outro modo (teste/real). Mude o modo em Configuração para corrigi-la."
+    try:
+        xml, _ = _arquivos_da_nota(chave)
+        dados = dados_para_correcao(xml.read_bytes())
+    except (ErroNotaArquivada, OSError, ValueError):
+        return "O XML desta nota não foi encontrado na pasta de notas — não dá para montar a correção."
+    dados["chave"] = chave
+    dados["n_nfse"] = dados.get("n_nfse") or nota.get("n_nfse") or ""
+    try:
+        dados["valor_br"] = f"{Decimal(dados['valor']):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    except (InvalidOperation, ValueError):
+        dados["valor_br"] = ""
+    return dados
 
 
 def _grupos_de_clientes(clientes: list[Cliente]) -> dict[str, list[Cliente]]:

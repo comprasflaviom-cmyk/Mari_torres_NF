@@ -1,3 +1,4 @@
+{% set novo = novo if novo is defined else None %}
 {# Tomador: do cadastro ou digitado na hora. Usado na Nota avulsa e nos Recibos;
    o app.js (montarTomador) cuida da troca e de mandar os campos. #}
 <div class="cartao">
@@ -5,16 +6,16 @@
   <div class="acoes" style="margin-top:0">
     <label class="campo-caixa" style="margin:0">
       <input type="radio" name="tipo_tomador" id="tipo-cadastro" value="cadastro"
-             {{ 'checked' if clientes else 'disabled' }}>
+             {{ ('checked' if not novo else '') if clientes else 'disabled' }}>
       <span>Cliente do cadastro</span>
     </label>
     <label class="campo-caixa" style="margin:0">
-      <input type="radio" name="tipo_tomador" id="tipo-novo" value="novo" {{ '' if clientes else 'checked' }}>
+      <input type="radio" name="tipo_tomador" id="tipo-novo" value="novo" {{ 'checked' if novo or not clientes else '' }}>
       <span>Outro tomador (digitar agora)</span>
     </label>
   </div>
 
-  <div id="bloco-cadastro" class="campo" style="margin-top:14px" {{ '' if clientes else 'hidden' }}>
+  <div id="bloco-cadastro" class="campo" style="margin-top:14px" {{ 'hidden' if novo or not clientes else '' }}>
     <label for="tomador_documento">Cliente</label>
     <select id="tomador_documento">
       <option value="">Selecione...</option>
@@ -29,32 +30,32 @@
     <span class="dica" id="dica-cliente">Só clientes ativos aparecem aqui.</span>
   </div>
 
-  <div id="bloco-novo" style="margin-top:14px" {{ 'hidden' if clientes else '' }}>
+  <div id="bloco-novo" style="margin-top:14px" {{ '' if novo or not clientes else 'hidden' }}>
     <div class="grade">
       <div class="campo"><label for="novo_documento">CNPJ ou CPF</label>
-        <input type="text" id="novo_documento" autocomplete="off"></div>
+        <input type="text" id="novo_documento" value="{{ novo.documento if novo else '' }}" autocomplete="off"></div>
       <div class="campo"><label for="novo_razao_social">Razão social / Nome</label>
-        <input type="text" id="novo_razao_social"></div>
+        <input type="text" id="novo_razao_social" value="{{ novo.razao_social if novo else '' }}"></div>
       <div class="campo"><label for="novo_email">E-mail</label>
-        <input type="email" id="novo_email">
+        <input type="email" id="novo_email" value="{{ novo.email if novo else '' }}">
         <span class="dica">Para onde a nota ou o recibo é enviado. Pode ficar em branco.</span></div>
       <div class="campo"><label for="novo_telefone">Telefone</label>
-        <input type="text" id="novo_telefone"></div>
+        <input type="text" id="novo_telefone" value="{{ novo.telefone if novo else '' }}"></div>
       <div class="campo"><label for="novo_logradouro">Logradouro</label>
-        <input type="text" id="novo_logradouro"></div>
+        <input type="text" id="novo_logradouro" value="{{ novo.logradouro if novo else '' }}"></div>
       <div class="campo"><label for="novo_numero">Número</label>
-        <input type="text" id="novo_numero"></div>
+        <input type="text" id="novo_numero" value="{{ novo.numero if novo else '' }}"></div>
       <div class="campo"><label for="novo_complemento">Complemento</label>
-        <input type="text" id="novo_complemento"></div>
+        <input type="text" id="novo_complemento" value="{{ novo.complemento if novo else '' }}"></div>
       <div class="campo"><label for="novo_bairro">Bairro</label>
-        <input type="text" id="novo_bairro"></div>
+        <input type="text" id="novo_bairro" value="{{ novo.bairro if novo else '' }}"></div>
       <div class="campo"><label for="novo_cod_municipio">Município (código IBGE)</label>
-        <input type="text" id="novo_cod_municipio" placeholder="3304557">
+        <input type="text" id="novo_cod_municipio" value="{{ novo.cod_municipio if novo else '' }}" placeholder="3304557">
         <span class="dica">7 dígitos. 3304557 = Rio de Janeiro/RJ.</span></div>
       <div class="campo"><label for="novo_uf">UF</label>
-        <input type="text" id="novo_uf" maxlength="2"></div>
+        <input type="text" id="novo_uf" value="{{ novo.uf if novo else '' }}" maxlength="2"></div>
       <div class="campo"><label for="novo_cep">CEP</label>
-        <input type="text" id="novo_cep"></div>
+        <input type="text" id="novo_cep" value="{{ novo.cep if novo else '' }}"></div>
     </div>
     <p class="discreto" style="font-size:12px;margin:10px 0 0">Endereço é opcional, mas se informar o município, preencha CEP, logradouro, número e bairro.</p>
     <div class="campo-caixa" style="margin-top:10px">

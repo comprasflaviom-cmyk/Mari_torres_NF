@@ -217,3 +217,17 @@ def test_computador_que_nao_emite_mensais_nao_cria_pendencia(ambiente, tmp_path,
 
     config.mensais_neste_computador = True      # dia 1 já passou em qualquer data
     assert len(verificar_pendencias(config)) == 1
+
+
+def test_nota_cancelada_num_computador_aparece_cancelada_no_outro(ambiente):
+    RepositorioEmissoes(como(ambiente, "1")).registrar({
+        "chave_acesso": "CHAVE-C", "documento_tomador": "11222333000181", "tomador": "Alfa",
+        "valor_servico": "10.00", "n_nfse": "90", "ambiente": "producao",
+    })
+    rodada(ambiente, "1")
+    rodada(ambiente, "2")
+    RepositorioEmissoes(como(ambiente, "1")).marcar_situacao("CHAVE-C", "cancelada", "Erro na emissão: teste")
+    rodada(ambiente, "1")
+    rodada(ambiente, "2")
+    nota = RepositorioEmissoes(como(ambiente, "2")).buscar("CHAVE-C")
+    assert nota["situacao"] == "cancelada" and nota["situacao_motivo"] == "Erro na emissão: teste"

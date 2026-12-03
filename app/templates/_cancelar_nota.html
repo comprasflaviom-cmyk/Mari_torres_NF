@@ -1,0 +1,36 @@
+{# Janela de cancelamento (app.js → montarCancelamento). Incluída uma vez por página. #}
+<div class="cortina" id="cortina-cancelar" hidden>
+  <div class="modal">
+    <h2>Cancelar a NFS-e <span id="cancelar-numero"></span></h2>
+    <p>
+      Cliente: <strong id="cancelar-cliente"></strong>.<br>
+      O cancelamento é registrado na Receita e <strong>não pode ser desfeito</strong>.
+      Se a nota só tem um dado errado (valor, descrição, cliente), use <strong>Corrigir</strong>.
+    </p>
+    <div class="campo">
+      <label for="cancelar-motivo">Motivo</label>
+      <select id="cancelar-motivo">
+        <option value="1">Erro na emissão</option>
+        <option value="2">Serviço não prestado</option>
+        <option value="9">Outros</option>
+      </select>
+    </div>
+    <div class="campo" style="margin-top:12px">
+      <label for="cancelar-justificativa">Explique em poucas palavras</label>
+      <input type="text" id="cancelar-justificativa" maxlength="255"
+             placeholder="ex.: Nota emitida em duplicidade">
+      <span class="dica" id="cancelar-contador">Mínimo de 15 letras.</span>
+    </div>
+    {% if producao %}
+    <div class="campo" style="margin-top:12px">
+      <label for="cancelar-confirmacao">Digite <span class="mono">CANCELAR</span> para confirmar</label>
+      <input type="text" id="cancelar-confirmacao" autocomplete="off" spellcheck="false">
+    </div>
+    {% endif %}
+    <div class="acoes">
+      <button class="botao botao-perigo" id="btn-confirmar-cancelar" disabled>Cancelar a nota</button>
+      <button class="botao" id="btn-fechar-cancelar">Voltar</button>
+    </div>
+    <div id="cancelar-situacao" style="margin-top:10px"></div>
+  </div>
+</div>
