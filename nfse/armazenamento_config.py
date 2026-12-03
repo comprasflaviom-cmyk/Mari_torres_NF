@@ -161,6 +161,17 @@ class ConfiguracaoApp:
     prestador_razao_social: str = ""
     prestador_endereco: str = ""
     recibo_assinante: str = ""
+    # Layout do recibo (Configuração → Recibo). Vazio = padrão de nfse/recibo.py.
+    recibo_texto: str = ""
+    recibo_maiusculas: bool = True
+    recibo_fonte: str = "arial"
+    recibo_cor: str = ""
+    recibo_logo: str = ""             # imagem guardada na pasta do app
+    recibo_rodape_imagem: str = ""
+    recibo_rodape_texto: str = ""
+    recibo_pix: str = ""
+    recibo_mostrar_numero: bool = False
+    recibo_aviso_nao_fiscal: bool = False
 
     # Serviço
     servico_ctribnac: str = "170101"               # LC 116, 17.01 — consultoria

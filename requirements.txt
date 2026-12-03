@@ -7,6 +7,7 @@ lxml>=5.0              # XML + assinatura XMLDSig (montada manualmente em nfse/a
 python-dotenv>=1.0     # carrega credenciais do arquivo .env (modo linha de comando)
 keyring>=25.0          # guarda as senhas no cofre do sistema (modo interface gráfica)
 reportlab>=4.0         # gera o PDF do DANFSe localmente (NT 008/2026)
+pillow>=10.0           # logo/rodapé do recibo (PNG) e conferência das imagens enviadas
 
 # --- Interface gráfica (aplicativo instalado no laptop) ---
 fastapi>=0.115         # servidor da interface, rodando só em 127.0.0.1

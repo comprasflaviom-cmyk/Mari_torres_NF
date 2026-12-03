@@ -13,14 +13,14 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from nfse import armazenamento_config as ac
 from nfse import sincronizacao
 from nfse.armazenamento import limpar_nome
 from nfse.clientes import BancoLocal, RepositorioRecibos
 from nfse.email_envio import ErroEmail, enviar_documento
-from nfse.recibo import DadosRecibo, gerar_recibo, moeda
+from nfse.recibo import MESES, COR_PADRAO, TEXTO_PADRAO, DadosRecibo, ModeloRecibo, gerar_recibo, moeda
 
 from .rotas_clientes import _tomador_da_nota, caminho_banco, repositorio_clientes
 
@@ -58,6 +58,22 @@ def _arquivo_do_recibo(recibo: dict) -> Path | None:
         if espelhado.is_file():
             return espelhado
     return None
+
+
+def modelo_recibo(config: ac.ConfiguracaoApp) -> ModeloRecibo:
+    """O layout escolhido em Configuração → Recibo (vazio = o padrão)."""
+    return ModeloRecibo(
+        texto=config.recibo_texto.strip() or TEXTO_PADRAO,
+        maiusculas=config.recibo_maiusculas,
+        fonte=config.recibo_fonte or "arial",
+        cor=config.recibo_cor or COR_PADRAO,
+        logo=Path(config.recibo_logo) if config.recibo_logo else None,
+        rodape_imagem=Path(config.recibo_rodape_imagem) if config.recibo_rodape_imagem else None,
+        rodape_texto=config.recibo_rodape_texto,
+        pix=config.recibo_pix,
+        mostrar_numero=config.recibo_mostrar_numero,
+        aviso_nao_fiscal=config.recibo_aviso_nao_fiscal,
+    )
 
 
 def pendencias_recibo(config: ac.ConfiguracaoApp) -> list[str]:
@@ -125,7 +141,7 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
             prestador_endereco=config.prestador_endereco,
             prestador_cod_municipio=config.prestador_cod_municipio,
             assinante=config.recibo_assinante,
-        ))
+        ), modelo_recibo(config))
         pasta = pasta_recibos(config, dia.year)
         pasta.mkdir(parents=True, exist_ok=True)
         arquivo = pasta / f"Recibo {rotulo} - {limpar_nome(cliente.razao_social)} - {dia:%m-%Y}.pdf"
@@ -141,6 +157,30 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
             "email": cliente.email,
             "mensagem": f"Recibo nº {rotulo} gerado.",
         })
+
+    @app.get("/recibos/previa")
+    def previa():
+        """Recibo de exemplo com o layout salvo — para conferir antes de usar."""
+        config = config_tolerante()
+        hoje = date.today()
+        pdf = gerar_recibo(DadosRecibo(
+            numero=f"{config.serie_dps}-0000", data=hoje, valor=Decimal("1500.00"),
+            descricao="Prestação de serviço referente ao mês de " + MESES[hoje.month - 1],
+            tomador_nome="Cliente Exemplo Ltda", tomador_documento="11222333000181",
+            prestador_nome=config.prestador_razao_social or "Sua empresa",
+            prestador_documento=config.prestador_cnpj, prestador_endereco=config.prestador_endereco,
+            prestador_cod_municipio=config.prestador_cod_municipio, assinante=config.recibo_assinante,
+        ), modelo_recibo(config))
+        return Response(pdf, media_type="application/pdf",
+                        headers={"Content-Disposition": 'inline; filename="previa-recibo.pdf"'})
+
+    @app.get("/recibos/imagem/{tipo}")
+    def imagem(tipo: str):
+        config = config_tolerante()
+        caminho = {"logo": config.recibo_logo, "rodape": config.recibo_rodape_imagem}.get(tipo) or ""
+        if not caminho or not Path(caminho).is_file():
+            return HTMLResponse("Imagem não configurada.", 404)
+        return FileResponse(caminho, media_type="image/png")
 
     @app.get("/recibos/{numero}/pdf")
     def abrir_pdf(numero: int):

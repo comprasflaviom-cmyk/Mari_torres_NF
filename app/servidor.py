@@ -38,7 +38,7 @@ from nfse.danfse import gerar_danfse_do_arquivo, resumo_para_email
 from nfse.estado import ControleEmissao
 from nfse.email_envio import ErroEmail, enviar_nfse
 from nfse.planilha import ErroPlanilha
-from nfse.recibo import formatar_documento
+from nfse.recibo import CAMPOS_TEXTO, COR_PADRAO, TEXTO_PADRAO, formatar_documento
 from nfse.armazenamento import (
     caminho_pdf_de, localizar_xml_da_nota, metadados_ao_lado, renomear_arquivos_antigos,
 )
@@ -194,10 +194,14 @@ def criar_app(guardiao: Guardiao | None = None) -> FastAPI:
     # Configuração
     # ------------------------------------------------------------------
     @app.get("/configuracao", response_class=HTMLResponse)
-    def tela_configuracao(requisicao: Request, salvo: bool = False, senha_volatil: str = ""):
+    def tela_configuracao(requisicao: Request, salvo: bool = False, senha_volatil: str = "",
+                          imagem_invalida: str = ""):
         return pagina(
             requisicao, "configuracao.html",
             salvo=salvo,
+            imagens_invalidas=[i for i in imagem_invalida.split(",") if i],
+            recibo_texto_padrao=TEXTO_PADRAO, recibo_cor_padrao=COR_PADRAO,
+            recibo_campos=CAMPOS_TEXTO,
             senhas_volateis=[s for s in senha_volatil.split(",") if s],
             cofre_ok=ac.cofre_disponivel(),
             tem_senha_certificado=bool(ac.ler_senha(ac.CHAVE_SENHA_CERTIFICADO)),
@@ -287,6 +291,31 @@ def criar_app(guardiao: Guardiao | None = None) -> FastAPI:
         if isinstance(enviado, ArquivoDeFormulario) and enviado.filename:
             config.caminho_certificado_pfx = str(await _guardar_certificado(enviado))
 
+        # Recibo (aba própria). O marcador evita que um formulário sem a aba
+        # desligue as caixas de marcar.
+        imagens_invalidas = []
+        if formulario.get("secao_recibo"):
+            config.recibo_texto = str(formulario.get("recibo_texto", "") or "").strip()
+            config.recibo_maiusculas = marcado("recibo_maiusculas")
+            config.recibo_fonte = texto("recibo_fonte", "arial") or "arial"
+            cor = texto("recibo_cor")
+            config.recibo_cor = cor if re.fullmatch(r"#[0-9a-fA-F]{6}", cor) else ""
+            config.recibo_rodape_texto = str(formulario.get("recibo_rodape_texto", "") or "").strip()
+            config.recibo_pix = texto("recibo_pix")
+            config.recibo_mostrar_numero = marcado("recibo_mostrar_numero")
+            config.recibo_aviso_nao_fiscal = marcado("recibo_aviso_nao_fiscal")
+            for campo, nome, rotulo in (("recibo_logo", "logo", "logo"),
+                                        ("recibo_rodape_imagem", "rodape", "rodapé")):
+                if marcado(f"{campo}_remover"):
+                    setattr(config, campo, "")
+                arquivo = formulario.get(f"{campo}_arquivo")
+                if isinstance(arquivo, ArquivoDeFormulario) and arquivo.filename:
+                    guardada = _guardar_imagem_recibo(await arquivo.read(), nome)
+                    if guardada:
+                        setattr(config, campo, str(guardada))
+                    else:
+                        imagens_invalidas.append(rotulo)
+
         # Senhas nunca entram no config.json — vão para o cofre do sistema.
         # Campo em branco significa "manter a senha atual", não "apagar".
         so_na_sessao = [
@@ -304,6 +333,8 @@ def criar_app(guardiao: Guardiao | None = None) -> FastAPI:
         except Exception:  # noqa: BLE001 — a configuração já está salva; a sincronia avisa na tela
             logging.getLogger(__name__).exception("Falha ao ligar a sincronização")
         destino = "/configuracao?salvo=true"
+        if imagens_invalidas:
+            destino += "&imagem_invalida=" + ",".join(imagens_invalidas)
         if so_na_sessao:
             destino += "&senha_volatil=" + ",".join(so_na_sessao)
         return RedirectResponse(destino, status_code=303)
@@ -809,6 +840,28 @@ def _atualizar_senha(chave: str, valor) -> bool | None:
     if not senha.strip():
         return None
     return ac.guardar_senha(chave, senha)
+
+
+def _guardar_imagem_recibo(conteudo: bytes, nome: str) -> Path | None:
+    """Confere que é imagem de verdade e guarda como PNG na pasta do app."""
+    from io import BytesIO
+
+    from PIL import Image, UnidentifiedImageError
+
+    if not conteudo or len(conteudo) > 8 * 1024 * 1024:
+        return None
+    try:
+        imagem = Image.open(BytesIO(conteudo))
+        imagem.load()
+    except (UnidentifiedImageError, OSError, ValueError):
+        return None
+    imagem = imagem.convert("RGBA")
+    imagem.thumbnail((1600, 1600))
+    pasta = ac.diretorio_dados() / "recibo"
+    pasta.mkdir(parents=True, exist_ok=True)
+    destino = pasta / f"{nome}.png"
+    imagem.save(destino, "PNG")
+    return destino
 
 
 async def _guardar_certificado(enviado: UploadFile) -> Path:

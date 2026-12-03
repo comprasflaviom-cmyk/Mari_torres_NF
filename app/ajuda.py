@@ -228,4 +228,21 @@ AJUDA: dict[str, str] = {
         "Só um computador deve emitir as notas mensais, senão a mesma nota pode sair duas vezes. "
         "Marque aqui em um e deixe desmarcado nos outros."
     ),
+    # ---------------- Layout do recibo ----------------
+    "recibo_logo_arquivo": "A logo da empresa (PNG ou JPG). Fica no alto, à esquerda, como no papel timbrado.",
+    "recibo_rodape_imagem_arquivo": (
+        "Opcional: uma imagem para o pé da página, como a faixa com e-mail e endereço do papel "
+        "timbrado. Se não tiver, use o texto do rodapé."
+    ),
+    "recibo_rodape_texto": "Contato e endereço que aparecem centralizados no pé do recibo, na cor escolhida.",
+    "recibo_texto": (
+        "O que vai escrito no recibo, uma informação por linha. {tomador}, {valor}, {data} etc. "
+        "são trocados pelos dados de cada recibo. Para voltar ao padrão, apague tudo e salve."
+    ),
+    "recibo_pix": "Sua chave PIX (telefone, e-mail, CNPJ ou chave aleatória). Aparece na linha do PIX.",
+    "recibo_fonte": "O tipo de letra do recibo. Comic Sans é a do seu modelo atual.",
+    "recibo_cor": "A cor do texto do rodapé. Já vem com o verde da logo.",
+    "recibo_maiusculas": "Deixa o texto do recibo todo em maiúsculas, como no seu modelo.",
+    "recibo_mostrar_numero": "Mostra \"Recibo nº 1-0001\" pequeno no canto de cima. A numeração existe de qualquer jeito.",
+    "recibo_aviso_nao_fiscal": "Escreve, bem pequeno, que o recibo não é nota fiscal. Opcional.",
 }

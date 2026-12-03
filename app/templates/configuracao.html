@@ -7,6 +7,12 @@
 </p>
 
 {% if salvo %}<div class="aviso aviso-ok"><strong>Configuração salva.</strong></div>{% endif %}
+{% if imagens_invalidas %}
+  <div class="aviso aviso-erro">
+    Não deu para usar a imagem de {{ imagens_invalidas | join(' e de ') }}: envie um arquivo PNG ou JPG
+    (até 8 MB). O resto foi salvo.
+  </div>
+{% endif %}
 
 {% if senhas_volateis %}
   <div class="aviso aviso-atencao">
@@ -31,6 +37,7 @@
   <button type="button" class="aba" data-aba="certificado">Certificado</button>
   <button type="button" class="aba" data-aba="servico">Serviço e impostos</button>
   <button type="button" class="aba" data-aba="email">E-mail</button>
+  <button type="button" class="aba" data-aba="recibo">Recibo</button>
   <button type="button" class="aba" data-aba="avancado">Avançado</button>
 </div>
 
@@ -318,6 +325,107 @@
       <button class="botao" type="button" data-testar="/configuracao/testar-email"
               data-saida="resultado-email">Enviar e-mail de teste</button>
       <span id="resultado-email" class="discreto"></span>
+    </div>
+  </div>
+</section>
+
+<section data-painel="recibo">
+  <input type="hidden" name="secao_recibo" value="1">
+  <div class="cartao">
+    <div class="cabecalho-pagina">
+      <h2 style="margin:0">Como o recibo fica</h2>
+      <a class="botao botao-pequeno" href="/recibos/previa" target="_blank"
+         title="Mostra um recibo de exemplo com o que está salvo">Ver prévia (PDF)</a>
+    </div>
+    <p class="discreto">Salve e clique em <strong>Ver prévia</strong> para conferir. Vale para os próximos recibos.</p>
+
+    <div class="grade">
+      <div class="campo">
+        <label for="recibo_logo_arquivo">Logo da empresa</label>
+        {% if config.recibo_logo %}
+          <img src="/recibos/imagem/logo?v={{ range(100000) | random }}" alt="Logo atual"
+               style="max-width:180px; max-height:110px; margin:4px 0">
+          <div class="campo-caixa">
+            <input type="checkbox" id="recibo_logo_remover" name="recibo_logo_remover">
+            <label for="recibo_logo_remover" style="font-weight:400">Remover a logo</label>
+          </div>
+        {% endif %}
+        <input type="file" id="recibo_logo_arquivo" name="recibo_logo_arquivo" accept="image/png,image/jpeg">
+        <span class="dica">PNG ou JPG. Aparece no canto de cima, à esquerda.</span>
+      </div>
+      <div class="campo">
+        <label for="recibo_rodape_imagem_arquivo">Imagem do rodapé (opcional)</label>
+        {% if config.recibo_rodape_imagem %}
+          <img src="/recibos/imagem/rodape?v={{ range(100000) | random }}" alt="Rodapé atual"
+               style="max-width:260px; max-height:60px; margin:4px 0">
+          <div class="campo-caixa">
+            <input type="checkbox" id="recibo_rodape_imagem_remover" name="recibo_rodape_imagem_remover">
+            <label for="recibo_rodape_imagem_remover" style="font-weight:400">Remover a imagem do rodapé</label>
+          </div>
+        {% endif %}
+        <input type="file" id="recibo_rodape_imagem_arquivo" name="recibo_rodape_imagem_arquivo" accept="image/png,image/jpeg">
+        <span class="dica">Ex.: a faixa com e-mail, Instagram e endereço do papel timbrado.</span>
+      </div>
+      <div class="campo">
+        <label for="recibo_rodape_texto">Texto do rodapé</label>
+        <textarea id="recibo_rodape_texto" name="recibo_rodape_texto" style="min-height:70px"
+                  placeholder="contato@suaempresa.com.br | @suaempresa&#10;Rua, número – bairro">{{ config.recibo_rodape_texto }}</textarea>
+        <span class="dica">Usado quando não há imagem de rodapé. Até 3 linhas, centralizadas.</span>
+      </div>
+    </div>
+
+    <div class="campo" style="margin-top:16px">
+      <label for="recibo_texto">Texto do recibo</label>
+      <textarea id="recibo_texto" name="recibo_texto" style="min-height:150px; font-family:inherit"
+                placeholder="{{ recibo_texto_padrao }}">{{ config.recibo_texto or recibo_texto_padrao }}</textarea>
+      <span class="dica">
+        Uma informação por linha. Os textos entre chaves são trocados pelos dados de cada recibo;
+        linha com campo vazio (ex.: PIX sem chave) some sozinha.
+      </span>
+      <details class="detalhes-tecnicos" style="margin-top:6px">
+        <summary>Campos que você pode usar</summary>
+        <ul class="discreto" style="columns:2; margin:8px 0 0">
+          {% for campo, descricao in recibo_campos.items() %}
+            <li><span class="mono">{{ '{' ~ campo ~ '}' }}</span> — {{ descricao }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    </div>
+
+    <div class="grade" style="margin-top:16px">
+      <div class="campo">
+        <label for="recibo_pix">Chave PIX</label>
+        <input type="text" id="recibo_pix" name="recibo_pix" value="{{ config.recibo_pix }}">
+        <span class="dica">Entra no lugar de {pix}. Em branco, a linha do PIX não aparece.</span>
+      </div>
+      <div class="campo">
+        <label for="recibo_fonte">Letra</label>
+        <select id="recibo_fonte" name="recibo_fonte">
+          {% for valor, rotulo in [('arial', 'Arial (padrão)'), ('comic', 'Comic Sans'), ('times', 'Times New Roman')] %}
+            <option value="{{ valor }}" {{ 'selected' if config.recibo_fonte == valor }}>{{ rotulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="recibo_cor">Cor do rodapé</label>
+        <input type="color" id="recibo_cor" name="recibo_cor" value="{{ config.recibo_cor or recibo_cor_padrao }}"
+               style="height:42px; padding:4px; width:100%">
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="campo-caixa">
+        <input type="checkbox" id="recibo_maiusculas" name="recibo_maiusculas" {{ 'checked' if config.recibo_maiusculas }}>
+        <label for="recibo_maiusculas" style="font-weight:400">Texto todo em LETRAS MAIÚSCULAS</label>
+      </div>
+      <div class="campo-caixa">
+        <input type="checkbox" id="recibo_mostrar_numero" name="recibo_mostrar_numero" {{ 'checked' if config.recibo_mostrar_numero }}>
+        <label for="recibo_mostrar_numero" style="font-weight:400">Mostrar o número do recibo no canto de cima</label>
+      </div>
+      <div class="campo-caixa">
+        <input type="checkbox" id="recibo_aviso_nao_fiscal" name="recibo_aviso_nao_fiscal" {{ 'checked' if config.recibo_aviso_nao_fiscal }}>
+        <label for="recibo_aviso_nao_fiscal" style="font-weight:400">Escrever no pé "Este recibo não é nota fiscal"</label>
+      </div>
     </div>
   </div>
 </section>

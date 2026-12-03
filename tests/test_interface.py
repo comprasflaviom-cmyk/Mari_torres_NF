@@ -1341,3 +1341,41 @@ def test_recibo_sem_nome_da_empresa_desabilita_o_botao(cliente):
     _com_nome_da_empresa()
     botao = cliente.get("/recibos").text.split('id="btn-gerar-recibo"')[1].split(">")[0]
     assert "disabled" not in botao
+
+
+
+# ---------------------------------------------------------------------------
+# Layout do recibo pela Configuração
+# ---------------------------------------------------------------------------
+def test_configurar_layout_do_recibo_com_logo_e_ver_previa(cliente):
+    from PIL import Image
+
+    imagem = io.BytesIO()
+    Image.new("RGB", (300, 200), (102, 140, 106)).save(imagem, "PNG")
+    resposta = cliente.post("/configuracao", headers={NOME_HEADER: TOKEN}, data={
+        "ambiente": "homologacao", "prestador_cnpj": "11222333000181", "serie_dps": "1",
+        "secao_recibo": "1", "recibo_texto": "À {tomador}:\nPIX: {pix}", "recibo_pix": "21999990000",
+        "recibo_fonte": "comic", "recibo_cor": "#123456", "recibo_maiusculas": "on",
+    }, files={"recibo_logo_arquivo": ("logo.png", imagem.getvalue(), "image/png")},
+        follow_redirects=False)
+    assert resposta.status_code == 303 and "imagem_invalida" not in resposta.headers["location"]
+
+    config = ac.carregar()
+    assert config.recibo_pix == "21999990000" and config.recibo_fonte == "comic"
+    assert config.recibo_cor == "#123456" and config.recibo_logo.endswith("logo.png")
+    assert cliente.get("/recibos/imagem/logo").status_code == 200
+
+    previa = cliente.get("/recibos/previa")
+    assert previa.headers["content-type"] == "application/pdf"
+    assert b"%PDF" == previa.content[:4]
+    assert 'data-aba="recibo"' in cliente.get("/configuracao").text
+
+
+def test_imagem_invalida_no_recibo_avisa_e_nao_quebra(cliente):
+    resposta = cliente.post("/configuracao", headers={NOME_HEADER: TOKEN}, data={
+        "ambiente": "homologacao", "serie_dps": "1", "secao_recibo": "1",
+    }, files={"recibo_logo_arquivo": ("logo.png", b"isto nao e imagem", "image/png")},
+        follow_redirects=False)
+    assert "imagem_invalida=logo" in resposta.headers["location"]
+    assert ac.carregar().recibo_logo == ""
+    assert "Não deu para usar a imagem" in cliente.get(resposta.headers["location"]).text
