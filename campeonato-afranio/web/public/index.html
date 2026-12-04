@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campeonato da Afrânio 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Bowlby+One&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festa de 10 anos dos amigos na areia — alegre, direto, placar grande.
+   IDEA: a camiseta do Amigos da Afrânio: carimbo preto e branco, estilo xilogravura retrô.
+   PICTURE: o logo oficial grande no topo; depois a súmula de jogos como cartões carimbados.
+   COLOUR and TYPE: tinta preta sobre papel branco, só o amarelo da bola de acento; Shrikhand nos títulos, Bowlby One em placares.
+   LAYOUT: logo centralizado, abas fixas, cartões com sombra dura em grade por grupo. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ecdcb9,#15120c);--panel:light-dark(#fffaf0,#201b13);--ink:light-dark(#111111,#f3efe6);
+--mute:light-dark(#555555,#a9a49a);--line:light-dark(#111111,#f3efe6);--soft:light-dark(#e6d6b2,#3a3224);--sun:#ffcc00;--hot:#ff4d1a;--ok:light-dark(#111111,#f3efe6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(5vw,16px) 0;text-align:center}
+.logo{display:block;width:min(560px,92vw);height:auto;margin:0 auto}
+:root[data-theme=dark] .logo{filter:invert(1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo{filter:invert(1)}}
+.hwrap{max-width:1240px;margin:8px auto 0;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:center;padding-bottom:18px}
+h1{font:400 clamp(30px,5vw,44px)/1.05 Shrikhand,cursive;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;font-weight:600}
+.prog{font:600 14px/1.2 Barlow,sans-serif;color:var(--mute);border:2px solid var(--line);border-radius:999px;padding:8px 18px;box-shadow:3px 3px 0 var(--line)}
+.prog strong{font:400 22px Bowlby One,sans-serif;color:var(--ink);margin-right:6px}
+.waves{display:block;width:100%;height:22px;color:var(--ink)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.tabs{max-width:1240px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px)}
+.tabs button,.btn{font:700 15px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;flex:none}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.btn{box-shadow:3px 3px 0 var(--line)}.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.pri{background:var(--sun);color:#111}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+.note{font-size:14px;color:var(--mute);flex:1 1 260px}
+h2{font:400 32px/1.1 Shrikhand,cursive;margin:30px 0 14px}
+h2 small{font:600 15px Barlow,sans-serif;color:var(--mute);margin-left:8px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px}
+.m{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px 16px;box-shadow:5px 5px 0 var(--line)}
+.m.live{box-shadow:5px 5px 0 var(--hot);border-color:var(--hot)}
+.mh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.chip{font:700 12px Barlow,sans-serif;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink)}
+.chip.live{background:var(--hot);border-color:var(--hot);color:#fff}.chip.done{background:var(--ink);color:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.row+.row{border-top:2px dotted var(--soft)}
+.tn{font:400 19px/1.1 "Bowlby One",sans-serif}
+.tn.tbd{color:var(--mute);font:600 17px Barlow,sans-serif}
+.pl{font-size:13px;color:var(--mute);line-height:1.3}
+.sc{font:400 32px/1 "Bowlby One",sans-serif;min-width:48px;text-align:right}
+.win .sc{background:var(--sun);color:#111;border-radius:10px;padding:2px 8px}.lose{opacity:.55}
+.sc input{width:66px;font:400 24px "Bowlby One",sans-serif;text-align:center;padding:6px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.mf button{font:700 13px Barlow,sans-serif;min-height:36px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.warn{color:var(--hot);font-size:13px;font-weight:600;margin-top:4px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border-radius:18px;overflow:hidden;border:2px solid var(--line);box-shadow:5px 5px 0 var(--line)}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--soft);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+th{font:700 13px Barlow,sans-serif;color:var(--mute);background:var(--soft)}
+td{font:600 17px Barlow,sans-serif}td:first-child{font:400 16px "Bowlby One",sans-serif}
+tr.q td:first-child{background:var(--sun);color:#111}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:22px}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
+.team h3{margin:0 0 6px;font:400 20px "Bowlby One",sans-serif;display:flex;justify-content:space-between;align-items:baseline}
+.team h3 span{font:600 13px Barlow,sans-serif;color:var(--mute)}
+.team ul{margin:0;padding-left:18px;font-weight:500}
+.ko select{font:600 16px Barlow,sans-serif;min-height:42px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+dialog{border:2px solid var(--line);border-radius:18px;padding:20px;max-width:min(560px,94vw);width:100%;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog textarea{width:100%;height:46vh;font:14px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid var(--line);padding:10px;background:var(--bg);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw}
+.toast.on{opacity:1}
+.olist{list-style:none;padding:0;margin:0 0 14px}.olist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft);overflow-wrap:anywhere}.olist button{font:700 13px Barlow,sans-serif;min-height:36px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.sc{font-size:28px}table{font-size:13px}th,td{padding:8px}h2{font-size:28px}}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="logo.svg" alt="Amigos da Afrânio · 10 anos · Futvôlei" width="1154" height="990">
+  <div class="hwrap">
+    <div><h1>Campeonato 2026</h1><p class="sub">10 quadras · grupos, semifinal e final</p></div>
+    <div class="prog" id="prog"><strong>0/15</strong>jogos encerrados</div>
+  </div>
+  <svg class="waves" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 11 Q10 0 20 11 T40 11 T60 11 T80 11 T100 11 T120 11 T140 11 T160 11 T180 11 T200 11 T220 11 T240 11 T260 11 T280 11 T300 11 T320 11 T340 11 T360 11 T380 11 T400 11" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/>
+  </svg>
+</header>
+<nav><div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-v="jogos" aria-selected="true">Jogos</button>
+  <button role="tab" data-v="tabela">Classificação</button>
+  <button role="tab" data-v="mata">Semifinal e final</button>
+  <button role="tab" data-v="quadras">Quadras</button>
+</div></nav>
+<main>
+  <div class="bar">
+    <button class="btn pri" id="wa">Copiar para o WhatsApp</button>
+    <button class="btn" id="org" aria-pressed="false">Modo organizador</button>
+    <span class="note" id="status">Carregando placares…</span>
+  </div>
+  <p class="note" id="quem" style="margin:0 0 6px"></p>
+  <section class="m" id="painel" hidden style="margin:16px 0 8px">
+    <h2 style="margin:0 0 6px;font-size:26px">Quem pode lançar placar</h2>
+    <p class="note">Adicione o e-mail Google de cada organizador. A pessoa entra em “Modo organizador” com essa conta e já pode atualizar a tabela.</p>
+    <form id="oform" class="bar"><input id="oemail" type="email" inputmode="email" autocomplete="off" placeholder="email@gmail.com" aria-label="E-mail do novo organizador" style="flex:1 1 220px;font:16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn pri">Adicionar</button></form>
+    <ul id="olist" class="olist"></ul>
+    <button type="button" class="btn" id="sair">Sair da conta</button>
+  </section>
+  <section id="v"></section>
+</main>
+<dialog id="dlg"><h2 style="margin-top:0">Texto para o WhatsApp</h2><p class="note">Não deu para copiar sozinho. Selecione tudo e copie:</p><textarea id="dtx" readonly></textarea><div class="mf"><button id="dclose">Fechar</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const SITE="https://afranio-2026.web.app";
+// SHA-256 do e-mail do responsável principal (só para mostrar o painel; quem decide de verdade são as regras do Firestore)
+const PRINCIPAL_HASH="__PRINCIPAL_HASH__";
+const fbApp=initializeApp({apiKey:"AIzaSyAl9uxQjb9aSFaa-R5wJcmv6iZQ5M2OBe8",authDomain:"afranio-2026.firebaseapp.com",projectId:"afranio-2026",storageBucket:"afranio-2026.firebasestorage.app",messagingSenderId:"590470902845",appId:"1:590470902845:web:f734928fcd7ee99036e654"});
+const auth=getAuth(fbApp),fs=getFirestore(fbApp),REF=doc(fs,"camp","afranio2026");
+{
+const Q={1:["Martinelli","Fabrício","Léo Cachaca","Bahia “Chato”"],2:["Johny","Vidal","Ricardinho","Túlio"],3:["Alex","Celso","Bahia Legal","Flávio Moreira"],4:["Gustavo","Xarope","Guilherme","Flávio Lacarioca"],5:["Dudu","Negão","Michel","Bê"],6:["Patrick","Biri","Godi","Julinho"],7:["Diego","Canela","Claudão","Politi"],8:["Luca","Jorginho","Raul","Rony"],9:["Band","Vinícius","Teixeira","Bruno Urso"],10:["Sebastian","Bruno Preto","Soninha","Kaz"]};
+const G={A:[2,6,7,9],B:[3,4,5],C:[1,8,10]};
+const M=[
+ {id:"A1",g:"A",a:6,b:7},{id:"A2",g:"A",a:2,b:9},{id:"A3",g:"A",a:6,b:2},{id:"A4",g:"A",a:7,b:9},{id:"A5",g:"A",a:6,b:9},{id:"A6",g:"A",a:2,b:7},
+ {id:"B1",g:"B",a:3,b:4},{id:"B2",g:"B",a:5,b:{l:"B1"}},{id:"B3",g:"B",a:{w:"B1"},b:5},
+ {id:"C1",g:"C",a:1,b:10},{id:"C2",g:"C",a:8,b:{l:"C1"}},{id:"C3",g:"C",a:{w:"C1"},b:8},
+ {id:"SF1",g:"S",a:{r:["A",1]},b:{r:["B",1]}},{id:"SF2",g:"S",a:{r:["C",1]},b:{r:["A",2]}},
+ {id:"F",g:"F",a:{w:"SF1"},b:{w:"SF2"}}];
+const byId=Object.fromEntries(M.map(m=>[m.id,m]));
+const num=id=>id.length===2?+id[1]:id;
+const nameOf=id=>/^SF/.test(id)?"Semi "+id[2]:id==="F"?"Final":"Jogo "+id[1]+" (Grupo "+id[0]+")";
+let S={s:{},ov:{},live:""},db=null,ref=null,org=false,view="jogos",saving=Promise.resolve();
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+function score(id){const x=S.s[id];if(!x||x[0]===""||x[1]===""||x[0]==null||x[1]==null)return null;const a=+x[0],b=+x[1];if(!isFinite(a)||!isFinite(b))return null;return[a,b]}
+function done(id){const s=score(id);return !!s&&s[0]!==s[1]}
+function team(m,side){const k=m.id+side;if(S.ov[k])return +S.ov[k];return resolve(m[side])}
+function resolve(r){
+ if(typeof r==="number")return r;
+ if(r.w||r.l){const m=byId[r.w||r.l];if(!done(m.id))return null;const s=score(m.id),A=team(m,"a"),B=team(m,"b");if(A==null||B==null)return null;const aw=s[0]>s[1];return r.w?(aw?A:B):(aw?B:A)}
+ if(r.r){const[g,p]=r.r;if(!M.filter(m=>m.g===g).every(m=>done(m.id)))return null;return table(g)[p-1]?.q??null}
+ return null}
+function label(m,side){const r=m[side];if(r.w)return"Vencedor "+nameOf(r.w);if(r.l)return"Perdedor "+nameOf(r.l);if(r.r)return r.r[1]+"º do Grupo "+r.r[0];return""}
+function table(g){
+ const t=Object.fromEntries(G[g].map(q=>[q,{q,j:0,v:0,d:0,pf:0,pc:0}]));
+ for(const m of M.filter(m=>m.g===g)){if(!done(m.id))continue;const A=team(m,"a"),B=team(m,"b");if(!t[A]||!t[B])continue;const[a,b]=score(m.id);
+  t[A].j++;t[B].j++;t[A].pf+=a;t[A].pc+=b;t[B].pf+=b;t[B].pc+=a;if(a>b){t[A].v++;t[B].d++}else{t[B].v++;t[A].d++}}
+ return Object.values(t).sort((x,y)=>y.v-x.v||(y.pf-y.pc)-(x.pf-x.pc)||y.pf-x.pf||x.q-y.q)}
+function status(m){if(S.live===m.id&&!done(m.id))return["live","Ao vivo"];if(done(m.id))return["done","Encerrado"];const s=score(m.id);if(s&&s[0]===s[1])return["","Confira"];return["","A jogar"]}
+
+function teamRow(m,side,s,w){
+ const q=team(m,side),i=side==="a"?0:1;const cls=w==null?"":(w===i?"win":"lose");
+ const nm=q?`<div class="tn">Quadra ${q}</div><div class="pl">${esc(Q[q].join(" · "))}</div>`:`<div class="tn tbd">${esc(label(m,side))}</div>`;
+ const val=S.s[m.id]?.[i]??"";
+ const sc=org&&q?`<input inputmode="numeric" pattern="[0-9]*" aria-label="Placar Quadra ${q}" data-m="${m.id}" data-i="${i}" value="${esc(val)}">`:(s?s[i]:"–");
+ return`<div class="row ${cls}"><div>${nm}</div><div class="sc">${sc}</div></div>`}
+function card(m){
+ const s=score(m.id),[c,t]=status(m),w=done(m.id)?(s[0]>s[1]?0:1):null;
+ const tie=s&&s[0]===s[1];
+ const foot=org&&team(m,"a")&&team(m,"b")?`<div class="mf"><button data-live="${m.id}">${S.live===m.id?"Tirar do ao vivo":"Marcar ao vivo"}</button><button data-clr="${m.id}">Limpar</button></div>`:"";
+ return`<article class="m ${c==="live"?"live":""}"><div class="mh"><span>${esc(nameOf(m.id))}</span><span class="chip ${c}">${t}</span></div>${teamRow(m,"a",s,w)}${teamRow(m,"b",s,w)}${tie?'<div class="warn">Empate não vale no futevôlei: confira o placar.</div>':""}${foot}</article>`}
+
+function vJogos(){
+ const grp=(g,t)=>`<h2>${t}</h2><div class="grid">${M.filter(m=>m.g===g).map(card).join("")}</div>`;
+ return grp("A","Grupo A <small>Quadras 2, 6, 7 e 9 · todos contra todos</small>")+grp("B","Grupo B <small>Quadras 3, 4 e 5</small>")+grp("C","Grupo C <small>Quadras 1, 8 e 10</small>")}
+function tbl(g){
+ const t=table(g),q=g==="A"?2:1;
+ return`<div><h2>Grupo ${g}</h2><table><thead><tr><th>#</th><th>Quadra</th><th>J</th><th>V</th><th>D</th><th>Pontos</th><th>Saldo</th></tr></thead><tbody>${t.map((r,i)=>`<tr class="${i<q?"q":""}"><td>${i+1}º</td><td>Quadra ${r.q}<div class="pl">${esc(Q[r.q].join(", "))}</div></td><td>${r.j}</td><td>${r.v}</td><td>${r.d}</td><td>${r.pf}:${r.pc}</td><td>${r.pf-r.pc>0?"+":""}${r.pf-r.pc}</td></tr>`).join("")}</tbody></table></div>`}
+function vTabela(){return`<p class="note">Critérios: vitórias, saldo de pontos, pontos feitos. Em amarelo, quem vai à semifinal (1º e 2º do A, 1º do B e do C).</p><div class="tables">${["A","B","C"].map(tbl).join("")}</div>`}
+function sel(m,side){
+ const k=m.id+side,cur=S.ov[k]||"";
+ return`<label class="pl">${side==="a"?"Lado 1":"Lado 2"} — automático: ${esc(label(m,side))}<br><select data-ov="${k}"><option value="">Automático</option>${Object.keys(Q).map(q=>`<option value="${q}" ${+cur===+q?"selected":""}>Quadra ${q}</option>`).join("")}</select></label>`}
+function vMata(){
+ const ed=org?`<h2>Ajustar confrontos</h2><p class="note">A folha mostra “1º do Grupo A x Grupo B”. Se o cruzamento for outro, escolha a quadra aqui.</p><div class="grid ko">${["SF1","SF2"].map(id=>`<div class="m"><div class="mh"><span>${nameOf(id)}</span></div>${sel(byId[id],"a")}<br><br>${sel(byId[id],"b")}</div>`).join("")}</div>`:"";
+ return`<h2>Semifinais</h2><div class="grid">${card(byId.SF1)}${card(byId.SF2)}</div><h2>Final</h2><div class="grid">${card(byId.F)}</div>${ed}`}
+function vQuadras(){return`<h2>Formação das quadras</h2><div class="teams">${Object.entries(Q).map(([q,p])=>`<div class="m team"><h3>Quadra ${q}<span>Grupo ${Object.keys(G).find(g=>G[g].includes(+q))}</span></h3><ul>${p.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}</div>`}
+
+function render(){
+ const f=document.activeElement?.dataset?.m?[document.activeElement.dataset.m,document.activeElement.dataset.i]:null;
+ $("v").innerHTML={jogos:vJogos,tabela:vTabela,mata:vMata,quadras:vQuadras}[view]();
+ $("prog").innerHTML=`<strong>${M.filter(m=>done(m.id)).length}/${M.length}</strong>jogos encerrados`;
+ if(f){const el=document.querySelector(`input[data-m="${f[0]}"][data-i="${f[1]}"]`);if(el){el.focus();const n=el.value.length;el.setSelectionRange(n,n)}}}
+
+function save(){
+ const snap=JSON.parse(JSON.stringify(S));
+ saving=saving.then(()=>setDoc(REF,snap)).then(()=>{$("status").textContent="Salvo. Todo mundo com o link vê na hora."}).catch(e=>{$("status").textContent="Não salvou: este e-mail não está na lista de organizadores.";isOrg=false})}
+let tmr;const saveSoon=()=>{clearTimeout(tmr);tmr=setTimeout(save,500)};
+
+$("v").addEventListener("input",e=>{const t=e.target;if(t.dataset.m){const v=t.value.replace(/\D/g,"").slice(0,2);t.value=v;const x=S.s[t.dataset.m]||["",""];x[+t.dataset.i]=v;S.s[t.dataset.m]=x;if(done(t.dataset.m)&&S.live===t.dataset.m)S.live="";saveSoon();render()}});
+$("v").addEventListener("change",e=>{const t=e.target;if(t.dataset.ov!=null){if(t.value)S.ov[t.dataset.ov]=t.value;else delete S.ov[t.dataset.ov];save();render()}});
+$("v").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.live){S.live=S.live===b.dataset.live?"":b.dataset.live;save();render()}
+ if(b.dataset.clr){delete S.s[b.dataset.clr];if(S.live===b.dataset.clr)S.live="";save();render()}});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;for(const x of $("tabs").children)x.setAttribute("aria-selected",x===b);render();try{localStorage.setItem("afranio26v",view)}catch(e){}});
+let isOrg=false,isMain=false,orgList=[],unsubOrgs=null;
+const setOrg=v=>{org=v;$("org").setAttribute("aria-pressed",org);$("org").textContent=org?"Sair do modo organizador":"Modo organizador";$("painel").hidden=!(org&&isMain);render()};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function checkUser(u){
+ isOrg=false;isMain=false;if(unsubOrgs){unsubOrgs();unsubOrgs=null}
+ if(!u||!u.email){$("quem").textContent="";return}
+ const em=u.email.toLowerCase();
+ try{isMain=(await sha(em))===PRINCIPAL_HASH}catch(e){}
+ if(!isMain){try{isOrg=(await getDoc(doc(fs,"organizadores",em))).exists()}catch(e){isOrg=false}}else isOrg=true;
+ $("quem").textContent=isOrg?`Conectado como ${em}${isMain?" (responsável principal)":""}`:`${em} ainda não é organizador. Peça ao responsável para te adicionar.`;
+ if(isMain)unsubOrgs=onSnapshot(collection(fs,"organizadores"),q=>{orgList=q.docs.map(d=>d.id).sort();drawOrgs()},()=>{});}
+function drawOrgs(){$("olist").innerHTML=orgList.length?orgList.map(e=>`<li><span>${esc(e)}</span><button type="button" data-rm="${esc(e)}">Remover</button></li>`).join(""):'<li class="note">Ninguém adicionado ainda.</li>'}
+$("org").addEventListener("click",async()=>{
+ if(org)return setOrg(false);
+ if(!auth.currentUser){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")return signInWithRedirect(auth,new GoogleAuthProvider());toast("Login cancelado. Se abriu pelo WhatsApp, abra o link no Chrome ou Safari.");return}
+  await checkUser(auth.currentUser)}
+ if(isOrg)setOrg(true);else toast("Seu e-mail ainda não foi liberado como organizador.")});
+$("sair").addEventListener("click",async()=>{await signOut(auth);setOrg(false)});
+$("oform").addEventListener("submit",async e=>{e.preventDefault();const v=$("oemail").value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast("Confira o e-mail.");return}
+ try{await setDoc(doc(fs,"organizadores",v),{por:auth.currentUser.email,em:new Date().toLocaleString("pt-BR")});$("oemail").value="";toast("Adicionado! Agora essa pessoa já pode lançar placar.")}catch(err){toast("Não deu para adicionar. Só o responsável principal pode.")}});
+$("olist").addEventListener("click",async e=>{const b=e.target.closest("[data-rm]");if(!b)return;try{await deleteDoc(doc(fs,"organizadores",b.dataset.rm));toast("Removido.")}catch(err){toast("Não deu para remover.")}});
+
+function waText(){
+ const L=["*🏆 Amigos da Afrânio · 10 anos*","*Campeonato de Futvôlei 2026*",""];
+ const fmt=m=>{const s=score(m.id),A=team(m,"a"),B=team(m,"b");return`${A?"Q"+A:label(m,"a")} *${s[0]} x ${s[1]}* ${B?"Q"+B:label(m,"b")}`};
+ const live=M.find(m=>m.id===S.live&&!done(m.id));
+ if(live)L.push("*🔴 Ao vivo:* "+`Quadra ${team(live,"a")} x Quadra ${team(live,"b")}`,"");
+ const fin=M.filter(m=>done(m.id));
+ if(fin.length){L.push("*✅ Resultados*");fin.forEach(m=>L.push(`${nameOf(m.id)}: ${fmt(m)}`));L.push("")}
+ const nx=M.filter(m=>!done(m.id)&&m.id!==S.live).slice(0,4);
+ if(nx.length){L.push("*⏭️ Próximos jogos*");nx.forEach(m=>{const A=team(m,"a"),B=team(m,"b");L.push(`${nameOf(m.id)}: ${A?"Quadra "+A:label(m,"a")} x ${B?"Quadra "+B:label(m,"b")}`)});L.push("")}
+ for(const g of["A","B","C"]){L.push(`*📊 Grupo ${g}*`);table(g).forEach((r,i)=>L.push(`${i+1}º Quadra ${r.q} — ${r.v}V ${r.d}D (saldo ${r.pf-r.pc>0?"+":""}${r.pf-r.pc})`));L.push("")}
+ if(done("F")){const s=score("F");L.push(`*👑 CAMPEÃO: Quadra ${s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b")}!*`)}
+ L.push("","Acompanhe ao vivo: "+SITE);
+ return L.join("\n").trim()}
+function toast(t){$("toast").textContent=t;$("toast").classList.add("on");setTimeout(()=>$("toast").classList.remove("on"),2200)}
+$("wa").addEventListener("click",async()=>{const t=waText();try{await navigator.clipboard.writeText(t);toast("Copiado! Agora é só colar no grupo.")}catch(e){$("dtx").value=t;$("dlg").showModal();$("dtx").select()}});
+$("dclose").addEventListener("click",()=>$("dlg").close());
+
+try{const v=localStorage.getItem("afranio26v");if(v&&["jogos","tabela","mata","quadras"].includes(v)){view=v;for(const x of $("tabs").children)x.setAttribute("aria-selected",x.dataset.v===v)}}catch(e){}
+render();
+{const to=setTimeout(()=>{$("status").textContent="Demorando para carregar os placares… confira a conexão."},10000);
+onSnapshot(REF,d=>{clearTimeout(to);const x=d.exists()?d.data():null;if(x&&x.s)S=Object.assign({s:{},ov:{},live:""},x);
+ $("status").textContent="Placar ao vivo: atualiza sozinho para todo mundo.";if(!document.activeElement?.dataset?.m)render()},
+ e=>{clearTimeout(to);$("status").textContent="Não consegui ler os placares agora."});
+getRedirectResult(auth).catch(()=>{});
+onAuthStateChanged(auth,async u=>{await checkUser(u);if(org&&!isOrg)setOrg(false)});}
+}
+</script>
+</body>
+</html>
