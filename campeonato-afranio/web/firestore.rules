@@ -1,28 +1,31 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // E-mail Google do responsável principal (troque aqui se precisar).
-    function principal() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() == '__PRINCIPAL_EMAIL__';
+    // A senha fica no documento config/senha, campo "valor" (criado no console).
+    function senhaAtual() {
+      return get(/databases/$(database)/documents/config/senha).data.valor;
     }
     function organizador() {
-      return principal() || (request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/organizadores/$(request.auth.token.email.lower())));
+      return request.auth != null
+        && exists(/databases/$(database)/documents/organizadores/$(request.auth.uid))
+        && get(/databases/$(database)/documents/organizadores/$(request.auth.uid)).data.senha == senhaAtual();
     }
-    // Placar: todo mundo lê, sem login. Só organizadores gravam.
+    // Placar: todo mundo lê, sem login. Só quem digitou a senha atual grava.
     match /camp/{id} {
       allow read: if true;
       allow write: if organizador()
         && request.resource.data.keys().hasOnly(['s', 'ov', 'live']);
     }
-    // Lista de organizadores: só o responsável principal mexe.
-    // Cada organizador pode conferir o próprio registro.
-    match /organizadores/{email} {
-      allow get: if principal() || (request.auth != null && request.auth.token.email.lower() == email);
-      allow list, create, update, delete: if principal();
+    // Cada aparelho se libera gravando a senha certa no próprio registro.
+    // Trocar a senha no console bloqueia na hora quem usava a antiga.
+    match /organizadores/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.senha == senhaAtual();
+    }
+    // Ninguém lê nem grava a senha pelo site.
+    match /config/{doc} {
+      allow read, write: if false;
     }
   }
 }

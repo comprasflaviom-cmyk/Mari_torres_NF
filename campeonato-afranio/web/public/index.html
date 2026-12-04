@@ -75,7 +75,6 @@ dialog::backdrop{background:#000a}
 dialog textarea{width:100%;height:46vh;font:14px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid var(--line);padding:10px;background:var(--bg);color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw}
 .toast.on{opacity:1}
-.olist{list-style:none;padding:0;margin:0 0 14px}.olist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft);overflow-wrap:anywhere}.olist button{font:700 13px Barlow,sans-serif;min-height:36px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;flex:none}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.sc{font-size:28px}table{font-size:13px}th,td{padding:8px}h2{font-size:28px}}
 </style>
@@ -103,25 +102,16 @@ dialog textarea{width:100%;height:46vh;font:14px/1.4 ui-monospace,monospace;bord
     <button class="btn" id="org" aria-pressed="false">Modo organizador</button>
     <span class="note" id="status">Carregando placares…</span>
   </div>
-  <p class="note" id="quem" style="margin:0 0 6px"></p>
-  <section class="m" id="painel" hidden style="margin:16px 0 8px">
-    <h2 style="margin:0 0 6px;font-size:26px">Quem pode lançar placar</h2>
-    <p class="note">Adicione o e-mail Google de cada organizador. A pessoa entra em “Modo organizador” com essa conta e já pode atualizar a tabela.</p>
-    <form id="oform" class="bar"><input id="oemail" type="email" inputmode="email" autocomplete="off" placeholder="email@gmail.com" aria-label="E-mail do novo organizador" style="flex:1 1 220px;font:16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink)"><button class="btn pri">Adicionar</button></form>
-    <ul id="olist" class="olist"></ul>
-    <button type="button" class="btn" id="sair">Sair da conta</button>
-  </section>
   <section id="v"></section>
 </main>
 <dialog id="dlg"><h2 style="margin-top:0">Texto para o WhatsApp</h2><p class="note">Não deu para copiar sozinho. Selecione tudo e copie:</p><textarea id="dtx" readonly></textarea><div class="mf"><button id="dclose">Fechar</button></div></dialog>
+<dialog id="pdlg"><form id="pform"><h2 style="margin-top:0">Modo organizador</h2><p class="note">Digite a senha dos organizadores. Só precisa fazer isso uma vez neste aparelho.</p><input id="pw" type="password" autocomplete="current-password" aria-label="Senha de organizador" style="width:100%;font:600 18px Barlow,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)"><div class="warn" id="pwerr" role="alert"></div><div class="mf"><button type="button" id="pcancel">Cancelar</button><button id="pok" class="btn pri" style="box-shadow:none">Entrar</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,signInAnonymously,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,onSnapshot,setDoc,getDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const SITE="https://afranio-2026.web.app";
-// SHA-256 do e-mail do responsável principal (só para mostrar o painel; quem decide de verdade são as regras do Firestore)
-const PRINCIPAL_HASH="__PRINCIPAL_HASH__";
 const fbApp=initializeApp({apiKey:"AIzaSyAl9uxQjb9aSFaa-R5wJcmv6iZQ5M2OBe8",authDomain:"afranio-2026.firebaseapp.com",projectId:"afranio-2026",storageBucket:"afranio-2026.firebasestorage.app",messagingSenderId:"590470902845",appId:"1:590470902845:web:f734928fcd7ee99036e654"});
 const auth=getAuth(fbApp),fs=getFirestore(fbApp),REF=doc(fs,"camp","afranio2026");
 {
@@ -191,7 +181,7 @@ function render(){
 
 function save(){
  const snap=JSON.parse(JSON.stringify(S));
- saving=saving.then(()=>setDoc(REF,snap)).then(()=>{$("status").textContent="Salvo. Todo mundo com o link vê na hora."}).catch(e=>{$("status").textContent="Não salvou: este e-mail não está na lista de organizadores.";isOrg=false})}
+ saving=saving.then(()=>setDoc(REF,snap)).then(()=>{$("status").textContent="Salvo. Todo mundo com o link vê na hora."}).catch(e=>{$("status").textContent="Não salvou: a senha de organizador mudou. Toque em Modo organizador e digite a nova senha.";isOrg=false})}
 let tmr;const saveSoon=()=>{clearTimeout(tmr);tmr=setTimeout(save,500)};
 
 $("v").addEventListener("input",e=>{const t=e.target;if(t.dataset.m){const v=t.value.replace(/\D/g,"").slice(0,2);t.value=v;const x=S.s[t.dataset.m]||["",""];x[+t.dataset.i]=v;S.s[t.dataset.m]=x;if(done(t.dataset.m)&&S.live===t.dataset.m)S.live="";saveSoon();render()}});
@@ -200,27 +190,18 @@ $("v").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)ret
  if(b.dataset.live){S.live=S.live===b.dataset.live?"":b.dataset.live;save();render()}
  if(b.dataset.clr){delete S.s[b.dataset.clr];if(S.live===b.dataset.clr)S.live="";save();render()}});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;for(const x of $("tabs").children)x.setAttribute("aria-selected",x===b);render();try{localStorage.setItem("afranio26v",view)}catch(e){}});
-let isOrg=false,isMain=false,orgList=[],unsubOrgs=null;
-const setOrg=v=>{org=v;$("org").setAttribute("aria-pressed",org);$("org").textContent=org?"Sair do modo organizador":"Modo organizador";$("painel").hidden=!(org&&isMain);render()};
-const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-async function checkUser(u){
- isOrg=false;isMain=false;if(unsubOrgs){unsubOrgs();unsubOrgs=null}
- if(!u||!u.email){$("quem").textContent="";return}
- const em=u.email.toLowerCase();
- try{isMain=(await sha(em))===PRINCIPAL_HASH}catch(e){}
- if(!isMain){try{isOrg=(await getDoc(doc(fs,"organizadores",em))).exists()}catch(e){isOrg=false}}else isOrg=true;
- $("quem").textContent=isOrg?`Conectado como ${em}${isMain?" (responsável principal)":""}`:`${em} ainda não é organizador. Peça ao responsável para te adicionar.`;
- if(isMain)unsubOrgs=onSnapshot(collection(fs,"organizadores"),q=>{orgList=q.docs.map(d=>d.id).sort();drawOrgs()},()=>{});}
-function drawOrgs(){$("olist").innerHTML=orgList.length?orgList.map(e=>`<li><span>${esc(e)}</span><button type="button" data-rm="${esc(e)}">Remover</button></li>`).join(""):'<li class="note">Ninguém adicionado ainda.</li>'}
+let isOrg=false;
+const setOrg=v=>{org=v;$("org").setAttribute("aria-pressed",org);$("org").textContent=org?"Sair do modo organizador":"Modo organizador";render()};
+async function ensureUser(){if(auth.currentUser)return auth.currentUser;return(await signInAnonymously(auth)).user}
 $("org").addEventListener("click",async()=>{
  if(org)return setOrg(false);
- if(!auth.currentUser){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")return signInWithRedirect(auth,new GoogleAuthProvider());toast("Login cancelado. Se abriu pelo WhatsApp, abra o link no Chrome ou Safari.");return}
-  await checkUser(auth.currentUser)}
- if(isOrg)setOrg(true);else toast("Seu e-mail ainda não foi liberado como organizador.")});
-$("sair").addEventListener("click",async()=>{await signOut(auth);setOrg(false)});
-$("oform").addEventListener("submit",async e=>{e.preventDefault();const v=$("oemail").value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast("Confira o e-mail.");return}
- try{await setDoc(doc(fs,"organizadores",v),{por:auth.currentUser.email,em:new Date().toLocaleString("pt-BR")});$("oemail").value="";toast("Adicionado! Agora essa pessoa já pode lançar placar.")}catch(err){toast("Não deu para adicionar. Só o responsável principal pode.")}});
-$("olist").addEventListener("click",async e=>{const b=e.target.closest("[data-rm]");if(!b)return;try{await deleteDoc(doc(fs,"organizadores",b.dataset.rm));toast("Removido.")}catch(err){toast("Não deu para remover.")}});
+ if(isOrg)return setOrg(true);
+ $("pw").value="";$("pwerr").textContent="";$("pdlg").showModal();$("pw").focus()});
+$("pform").addEventListener("submit",async e=>{e.preventDefault();const v=$("pw").value.trim();if(!v)return;$("pok").disabled=true;$("pwerr").textContent="Conferindo…";
+ try{const u=await ensureUser();await setDoc(doc(fs,"organizadores",u.uid),{senha:v,em:new Date().toLocaleString("pt-BR")});isOrg=true;$("pdlg").close();setOrg(true);toast("Liberado! Pode lançar os placares.")}
+ catch(err){$("pwerr").textContent="Senha errada. Confira com quem organiza."}
+ finally{$("pok").disabled=false}});
+$("pcancel").addEventListener("click",()=>$("pdlg").close());
 
 function waText(){
  const L=["*🏆 Amigos da Afrânio · 10 anos*","*Campeonato de Futvôlei 2026*",""];
@@ -245,8 +226,7 @@ render();
 onSnapshot(REF,d=>{clearTimeout(to);const x=d.exists()?d.data():null;if(x&&x.s)S=Object.assign({s:{},ov:{},live:""},x);
  $("status").textContent="Placar ao vivo: atualiza sozinho para todo mundo.";if(!document.activeElement?.dataset?.m)render()},
  e=>{clearTimeout(to);$("status").textContent="Não consegui ler os placares agora."});
-getRedirectResult(auth).catch(()=>{});
-onAuthStateChanged(auth,async u=>{await checkUser(u);if(org&&!isOrg)setOrg(false)});}
+onAuthStateChanged(auth,async u=>{if(!u)return;try{isOrg=(await getDoc(doc(fs,"organizadores",u.uid))).exists()}catch(e){isOrg=false}});}
 }
 </script>
 </body>
