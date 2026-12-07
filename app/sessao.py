@@ -187,8 +187,13 @@ class TrabalhoEmissao:
         opcoes: OpcoesEmissao,
         ambiente: str,
         ao_autorizar: Callable[[dict], None] | None = None,
+        ao_falhar: Callable[[str], None] | None = None,
     ) -> None:
         """Dispara o lote numa thread.
+
+        `ao_falhar(motivo)` é chamado quando uma linha não sai autorizada (recusa,
+        erro) ou o lote nem começa (certificado, senha) — quem disparou decide o
+        que fazer com o motivo (ex.: mostrar na tela de notas mensais).
 
         Recusa se já houver um rodando: dois lotes simultâneos disputariam a
         numeração da DPS, e número repetido é rejeição garantida (ou pior,
@@ -206,6 +211,7 @@ class TrabalhoEmissao:
         self.dry_run = opcoes.dry_run
         self.ambiente = ambiente
         self.ao_autorizar = ao_autorizar
+        self.ao_falhar = ao_falhar
 
         self._thread = threading.Thread(
             target=self._executar, args=(montar, linhas, opcoes), daemon=True
@@ -222,6 +228,7 @@ class TrabalhoEmissao:
         except Exception as exc:  # noqa: BLE001
             self.estado = "falhou"
             self.erro = str(exc)
+            self._avisar_falha(f"A emissão nem começou: {exc}")
             self.publicar({
                 "tipo": "erro",
                 "mensagem": f"A emissão foi interrompida: {exc}",
@@ -242,6 +249,10 @@ class TrabalhoEmissao:
         dados = _evento_para_json(evento)
         self.publicar(dados)
 
+        if (evento.tipo == "fim_linha" and evento.situacao not in ("AUTORIZADA", "PULADA")):
+            detalhe = (evento.registro.detalhe if evento.registro is not None else "") or evento.mensagem
+            self._avisar_falha(detalhe)
+
         # Alimenta o histórico só depois que a nota foi arquivada em disco.
         if (
             self.ao_autorizar
@@ -253,6 +264,14 @@ class TrabalhoEmissao:
                 self.ao_autorizar(dados["registro"])
             except Exception:  # noqa: BLE001 — histórico é acessório, nunca derruba o lote
                 traceback.print_exc()
+
+    def _avisar_falha(self, motivo: str) -> None:
+        if not getattr(self, "ao_falhar", None):
+            return
+        try:
+            self.ao_falhar(motivo)
+        except Exception:  # noqa: BLE001 — aviso é acessório, nunca derruba o lote
+            traceback.print_exc()
 
     # -- Consumo pelo SSE ---------------------------------------------------
     def transmitir(self) -> Iterator[dict]:

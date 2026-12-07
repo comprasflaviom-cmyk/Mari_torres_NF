@@ -7,7 +7,9 @@ numeração própria (tabela `recibos`) e fica em <pasta das notas>/recibos/AAAA
 
 from __future__ import annotations
 
+import re
 import shutil
+import tempfile
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -73,6 +75,68 @@ def modelo_recibo(config: ac.ConfiguracaoApp) -> ModeloRecibo:
         pix=config.recibo_pix,
         mostrar_numero=config.recibo_mostrar_numero,
         aviso_nao_fiscal=config.recibo_aviso_nao_fiscal,
+    )
+
+
+def conferir_imagem(conteudo: bytes):
+    """A imagem (PIL, RGBA, no máximo 1600 px) ou None se não for PNG/JPG válido."""
+    from io import BytesIO
+
+    from PIL import Image, UnidentifiedImageError
+
+    if not conteudo or len(conteudo) > 8 * 1024 * 1024:
+        return None
+    try:
+        imagem = Image.open(BytesIO(conteudo))
+        imagem.load()
+    except (UnidentifiedImageError, OSError, ValueError):
+        return None
+    imagem = imagem.convert("RGBA")
+    imagem.thumbnail((1600, 1600))
+    return imagem
+
+
+def guardar_imagem_recibo(conteudo: bytes, nome: str, pasta: Path | None = None) -> Path | None:
+    """Confere e guarda como PNG (na pasta do app, ou em `pasta` para a prévia)."""
+    imagem = conferir_imagem(conteudo)
+    if imagem is None:
+        return None
+    pasta = pasta or ac.diretorio_dados() / "recibo"
+    pasta.mkdir(parents=True, exist_ok=True)
+    destino = pasta / f"{nome}.png"
+    imagem.save(destino, "PNG")
+    return destino
+
+
+async def modelo_do_formulario(formulario, config: ac.ConfiguracaoApp, pasta_temporaria: Path) -> ModeloRecibo:
+    """O layout como está na tela (aba Recibo), sem salvar nada na configuração."""
+    def texto(campo: str) -> str:
+        return str(formulario.get(campo, "") or "").strip()
+
+    def marcado(campo: str) -> bool:
+        return formulario.get(campo) in ("on", "true", "1")
+
+    cor = texto("recibo_cor")
+    imagens = {}
+    for campo, nome in (("recibo_logo", "logo"), ("recibo_rodape_imagem", "rodape")):
+        atual = getattr(config, campo)
+        imagens[nome] = None if marcado(f"{campo}_remover") else (Path(atual) if atual else None)
+        arquivo = formulario.get(f"{campo}_arquivo")
+        if getattr(arquivo, "filename", None):
+            nova = guardar_imagem_recibo(await arquivo.read(), nome, pasta_temporaria)
+            if nova:
+                imagens[nome] = nova
+    return ModeloRecibo(
+        texto=texto("recibo_texto") or TEXTO_PADRAO,
+        maiusculas=marcado("recibo_maiusculas"),
+        fonte=texto("recibo_fonte") or "arial",
+        cor=cor if re.fullmatch(r"#[0-9a-fA-F]{6}", cor) else COR_PADRAO,
+        logo=imagens["logo"],
+        rodape_imagem=imagens["rodape"],
+        rodape_texto=texto("recibo_rodape_texto"),
+        pix=texto("recibo_pix"),
+        mostrar_numero=marcado("recibo_mostrar_numero"),
+        aviso_nao_fiscal=marcado("recibo_aviso_nao_fiscal"),
     )
 
 
@@ -160,8 +224,21 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
 
     @app.get("/recibos/previa")
     def previa():
-        """Recibo de exemplo com o layout salvo — para conferir antes de usar."""
+        """Recibo de exemplo com o layout salvo."""
         config = config_tolerante()
+        return _pdf_de_exemplo(config, modelo_recibo(config))
+
+    @app.post("/recibos/previa")
+    async def previa_da_tela(requisicao: Request):
+        """Recibo de exemplo com o que está na tela da Configuração, mesmo sem salvar
+        (inclusive logo/rodapé recém-escolhidos). Nada é gravado."""
+        formulario = await requisicao.form()
+        config = config_tolerante()
+        with tempfile.TemporaryDirectory() as pasta:
+            modelo = await modelo_do_formulario(formulario, config, Path(pasta))
+            return _pdf_de_exemplo(config, modelo)
+
+    def _pdf_de_exemplo(config, modelo: ModeloRecibo) -> Response:
         hoje = date.today()
         pdf = gerar_recibo(DadosRecibo(
             numero=f"{config.serie_dps}-0000", data=hoje, valor=Decimal("1500.00"),
@@ -170,7 +247,7 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
             prestador_nome=config.prestador_razao_social or "Sua empresa",
             prestador_documento=config.prestador_cnpj, prestador_endereco=config.prestador_endereco,
             prestador_cod_municipio=config.prestador_cod_municipio, assinante=config.recibo_assinante,
-        ), modelo_recibo(config))
+        ), modelo)
         return Response(pdf, media_type="application/pdf",
                         headers={"Content-Disposition": 'inline; filename="previa-recibo.pdf"'})
 

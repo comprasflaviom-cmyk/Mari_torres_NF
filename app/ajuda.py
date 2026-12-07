@@ -241,7 +241,10 @@ AJUDA: dict[str, str] = {
     ),
     "recibo_pix": "Sua chave PIX (telefone, e-mail, CNPJ ou chave aleatória). Aparece na linha do PIX.",
     "recibo_fonte": "O tipo de letra do recibo. Comic Sans é a do seu modelo atual.",
-    "recibo_cor": "A cor do texto do rodapé. Já vem com o verde da logo.",
+    "recibo_cor": (
+        "A cor do texto do rodapé (quando ele é escrito em \"Texto do rodapé\"). Se você usa "
+        "imagem de rodapé, a cor é a da própria imagem. Já vem com o verde da logo."
+    ),
     "recibo_maiusculas": "Deixa o texto do recibo todo em maiúsculas, como no seu modelo.",
     "recibo_mostrar_numero": "Mostra \"Recibo nº 1-0001\" pequeno no canto de cima. A numeração existe de qualquer jeito.",
     "recibo_aviso_nao_fiscal": "Escreve, bem pequeno, que o recibo não é nota fiscal. Opcional.",

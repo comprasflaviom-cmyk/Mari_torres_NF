@@ -334,10 +334,15 @@
   <div class="cartao">
     <div class="cabecalho-pagina">
       <h2 style="margin:0">Como o recibo fica</h2>
-      <a class="botao botao-pequeno" href="/recibos/previa" target="_blank"
-         title="Mostra um recibo de exemplo com o que está salvo">Ver prévia (PDF)</a>
+      <button class="botao botao-pequeno" type="submit" formaction="/recibos/previa"
+              formmethod="post" formtarget="_blank" formnovalidate
+              title="Mostra um recibo de exemplo com o que está nesta tela, mesmo sem salvar">Ver prévia (PDF)</button>
     </div>
-    <p class="discreto">Salve e clique em <strong>Ver prévia</strong> para conferir. Vale para os próximos recibos.</p>
+    <p class="discreto">
+      <strong>Ver prévia</strong> mostra como fica com o que está na tela. Gostou? Clique em
+      <strong>Salvar configuração</strong> (no fim da página) — só então vale para os próximos recibos.
+      Recibos já gerados não mudam.
+    </p>
 
     <div class="grade">
       <div class="campo">
@@ -407,9 +412,10 @@
         </select>
       </div>
       <div class="campo">
-        <label for="recibo_cor">Cor do rodapé</label>
+        <label for="recibo_cor">Cor do rodapé em texto</label>
         <input type="color" id="recibo_cor" name="recibo_cor" value="{{ config.recibo_cor or recibo_cor_padrao }}"
                style="height:42px; padding:4px; width:100%">
+        <span class="dica">Vale para o "Texto do rodapé". Com imagem de rodapé, a cor é a da imagem.</span>
       </div>
     </div>
 

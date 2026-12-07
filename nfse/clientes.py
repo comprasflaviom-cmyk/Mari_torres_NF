@@ -124,6 +124,12 @@ _COLUNAS_NOVAS_CLIENTES = {
 }
 
 
+# Nota mensal que não saiu: o motivo fica visível na tela, em vez de falhar calado.
+_COLUNAS_NOVAS_RECORRENCIAS = {
+    "ultimo_erro": "TEXT DEFAULT ''",
+    "ultima_tentativa": "TEXT DEFAULT ''",
+}
+
 _COLUNAS_NOVAS_RECIBOS = {
     "serie": "TEXT DEFAULT ''",
     "numero_serie": "INTEGER DEFAULT 0",
@@ -143,7 +149,8 @@ _COLUNAS_NOVAS_EMISSOES = {
 def _migrar_colunas_novas(conexao: sqlite3.Connection) -> None:
     for tabela, novas in (("clientes", _COLUNAS_NOVAS_CLIENTES),
                           ("emissoes", _COLUNAS_NOVAS_EMISSOES),
-                          ("recibos", _COLUNAS_NOVAS_RECIBOS)):
+                          ("recibos", _COLUNAS_NOVAS_RECIBOS),
+                          ("recorrencias", _COLUNAS_NOVAS_RECORRENCIAS)):
         existentes = {linha["name"] for linha in conexao.execute(f"PRAGMA table_info({tabela})")}
         for coluna, tipo in novas.items():
             if coluna not in existentes:
@@ -604,6 +611,8 @@ class Recorrencia:
     chave_acesso: str
     criado_em: str
     atualizado_em: str
+    ultimo_erro: str = ""          # por que a última tentativa não emitiu
+    ultima_tentativa: str = ""
 
 
 class RepositorioRecorrencias:
@@ -669,9 +678,20 @@ class RepositorioRecorrencias:
     def marcar_emitida(self, id_: int, chave_acesso: str) -> None:
         with self.banco._conectar() as conexao:
             conexao.execute(
-                "UPDATE recorrencias SET estado = 'emitida', chave_acesso = ?, atualizado_em = ? "
-                "WHERE id = ?",
+                "UPDATE recorrencias SET estado = 'emitida', chave_acesso = ?, atualizado_em = ?, "
+                "ultimo_erro = '' WHERE id = ?",
                 (chave_acesso, datetime.now().isoformat(timespec="seconds"), id_),
+            )
+        self._publicar(id_)
+
+    def registrar_falha(self, id_: int, motivo: str) -> None:
+        """A tentativa (automática ou não) não emitiu: guarda o porquê para a tela."""
+        agora = datetime.now().isoformat(timespec="seconds")
+        with self.banco._conectar() as conexao:
+            conexao.execute(
+                "UPDATE recorrencias SET ultimo_erro = ?, ultima_tentativa = ?, atualizado_em = ? "
+                "WHERE id = ? AND estado IN ('aguardando_valor', 'aguardando_aprovacao')",
+                ((motivo or "Falha sem detalhe.")[:1000], agora, agora, id_),
             )
         self._publicar(id_)
 

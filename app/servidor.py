@@ -53,6 +53,7 @@ from nfse.estado import nome_da_maquina
 from nfse.servico import OpcoesEmissao, montar_emissor
 
 from .recorrencias import registrar as registrar_rotas_recorrencias, repositorio_recorrencias
+from .rotas_recibos import guardar_imagem_recibo as _guardar_imagem_recibo
 from .rotas_recibos import registrar as registrar_rotas_recibos
 from .rotas_clientes import registrar as registrar_rotas_clientes, repositorio_clientes, repositorio_emissoes
 from . import sincronia
@@ -190,6 +191,7 @@ def criar_app(guardiao: Guardiao | None = None) -> FastAPI:
             maquina=nome_da_maquina(),
             conflito_maquina=_conflito_de_maquina(config),
             pendentes_recorrencia=len(repositorio_recorrencias().listar_pendentes()),
+            mensais_com_erro=sum(1 for r in repositorio_recorrencias().listar_pendentes() if r.ultimo_erro),
             resumo=_resumo_do_mes(config),
             sincronia=sincronia.situacao(),
         )
@@ -900,28 +902,6 @@ def _atualizar_senha(chave: str, valor) -> bool | None:
     if not senha.strip():
         return None
     return ac.guardar_senha(chave, senha)
-
-
-def _guardar_imagem_recibo(conteudo: bytes, nome: str) -> Path | None:
-    """Confere que é imagem de verdade e guarda como PNG na pasta do app."""
-    from io import BytesIO
-
-    from PIL import Image, UnidentifiedImageError
-
-    if not conteudo or len(conteudo) > 8 * 1024 * 1024:
-        return None
-    try:
-        imagem = Image.open(BytesIO(conteudo))
-        imagem.load()
-    except (UnidentifiedImageError, OSError, ValueError):
-        return None
-    imagem = imagem.convert("RGBA")
-    imagem.thumbnail((1600, 1600))
-    pasta = ac.diretorio_dados() / "recibo"
-    pasta.mkdir(parents=True, exist_ok=True)
-    destino = pasta / f"{nome}.png"
-    imagem.save(destino, "PNG")
-    return destino
 
 
 async def _guardar_certificado(enviado: UploadFile) -> Path:

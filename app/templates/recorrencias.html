@@ -7,6 +7,15 @@
   cadastrados em cada cliente — sem passar por planilha.
 </p>
 
+{% if automatica.tipo != 'outro_computador' %}
+  <div class="aviso {{ 'aviso-ok' if automatica.tipo == 'ok' else ('aviso-erro' if automatica.tipo == 'parada' else 'aviso-info') }}">
+    {{ automatica.mensagem }}
+    {% if automatica.tipo in ('manual', 'parada') %}
+      <a href="/configuracao#avancado">Abrir Configuração</a>
+    {% endif %}
+  </div>
+{% endif %}
+
 {% if not mensais_aqui %}
   <div class="aviso aviso-info">
     <strong>As notas mensais são emitidas pelo outro computador.</strong>
@@ -39,7 +48,19 @@
             <input type="text" class="campo-valor" inputmode="numeric"
                    value="{{ p.valor | moeda if p.valor else '' }}" placeholder="0,00" autocomplete="off">
           </td>
-          <td class="discreto">{{ p.descricao or 'sem descrição cadastrada' }}</td>
+          <td class="discreto">
+            {{ p.descricao or 'sem descrição cadastrada' }}
+            {% if p.estado == 'aguardando_valor' %}
+              <br><span class="etiqueta etiqueta-atencao">cliente sem valor fixo — digite o valor do mês</span>
+            {% endif %}
+            {% if p.ultimo_erro %}
+              <div class="situacao-erro" style="margin-top:6px; font-weight:400">
+                <strong>Não saiu{{ ' em ' ~ (p.ultima_tentativa | data(true)) if p.ultima_tentativa }}:</strong>
+                {{ p.ultimo_erro }}
+                <br>Corrija e clique em Emitir — o app não tenta de novo sozinho.
+              </div>
+            {% endif %}
+          </td>
           <td>
             {% if mensais_aqui %}
             <div class="acoes" style="margin:0; flex-wrap:nowrap">

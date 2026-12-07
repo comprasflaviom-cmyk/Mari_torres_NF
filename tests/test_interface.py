@@ -1491,3 +1491,72 @@ def test_corrigir_nota_pre_preenche_e_emite_com_subst(cliente, dados_app, config
     assert antiga["situacao"] == "substituida" and antiga["substituida_por"] == "CHAVE-NOVA"
     # Nota já corrigida não pode ser corrigida de novo.
     assert "já foi cancelada ou corrigida" in cliente.get(f"/avulsa?substituir={chave}").text
+
+
+# ---------------------------------------------------------------------------
+# Prévia do recibo com o que está na tela; notas mensais nunca falham calado
+# ---------------------------------------------------------------------------
+def test_previa_do_recibo_usa_a_tela_sem_salvar(cliente):
+    from PIL import Image
+    from pypdf import PdfReader
+
+    imagem = io.BytesIO()
+    Image.new("RGB", (300, 200), (102, 140, 106)).save(imagem, "PNG")
+    resposta = cliente.post("/recibos/previa", headers={NOME_HEADER: TOKEN}, data={
+        "recibo_texto": "Olá {tomador}!\nPIX: {pix}", "recibo_pix": "21999990000",
+        "recibo_maiusculas": "", "recibo_cor": "#123456", "recibo_rodape_texto": "rodape@exemplo.com",
+    }, files={"recibo_logo_arquivo": ("logo.png", imagem.getvalue(), "image/png")})
+    assert resposta.headers["content-type"] == "application/pdf"
+    pagina = PdfReader(io.BytesIO(resposta.content)).pages[0]
+    texto = " ".join(pagina.extract_text().split())
+    assert "Olá Cliente Exemplo Ltda!" in texto and "PIX: 21999990000" in texto
+    assert "rodape@exemplo.com" in texto
+    assert len(pagina.images) == 1
+    config = ac.carregar()
+    assert config.recibo_logo == "" and config.recibo_pix == ""      # nada foi salvo
+
+
+def _emissor_que_recusa(config_app: ac.ConfiguracaoApp) -> Emissor:
+    configuracao = config_app.para_configuracao()
+    controle = ControleEmissao.carregar(
+        configuracao.diretorio_logs, config_app.ambiente, config_app.serie_dps,
+        config_app.numero_dps_inicial,
+    )
+    recusa = RespostaEmissao(autorizada=False, status_http=400,
+                             mensagens=["[E0712] Não é permitido informar indTotTrib"])
+    return Emissor(
+        config=configuracao, config_email=config_app.para_configuracao_email(),
+        certificado=carregar_certificado(configuracao), cliente=_ClienteNFSeFalso([recusa]),
+        controle=controle,
+    )
+
+
+def test_nota_mensal_automatica_recusada_mostra_o_motivo_e_nao_repete(cliente, monkeypatch):
+    _cliente_recorrente(cliente)
+    config = ac.carregar()
+    config.recorrencia_modo = "automatico"
+    ac.salvar(config)
+    tentativas = []
+    monkeypatch.setattr("app.recorrencias.montar_emissor",
+                        lambda *a, **k: tentativas.append(1) or _emissor_que_recusa(ac.carregar()))
+
+    verificar_pendencias(ac.carregar())
+    cliente.get("/emitir/eventos")            # espera a emissão terminar
+    pendencia = repositorio_recorrencias().listar_pendentes()[0]
+    assert "E0712" in pendencia.ultimo_erro and pendencia.ultima_tentativa
+
+    verificar_pendencias(ac.carregar())       # próxima passada: não martela a Receita
+    assert len(tentativas) == 1
+
+    html = cliente.get("/recorrencias").text
+    assert "Não saiu" in html and "E0712" in html and "Automático ligado" in html
+    assert "nota(s) mensal(is) não saíram" in cliente.get("/").text
+
+
+def test_tela_mensais_explica_modo_manual_e_configuracao_incompleta(cliente):
+    assert "Modo manual" in cliente.get("/recorrencias").text
+    config = ac.carregar()
+    config.recorrencia_modo = "automatico"
+    config.servico_ptottribsn = ""
+    ac.salvar(config)
+    assert "parada até completar a configuração" in cliente.get("/recorrencias").text

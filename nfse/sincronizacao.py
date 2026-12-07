@@ -342,9 +342,10 @@ def _aplicar_recorrencia(conexao, dados: dict) -> None:
     if rank_remoto > rank_local or (rank_remoto == rank_local and mais_nova):
         conexao.execute(
             "UPDATE recorrencias SET estado = ?, valor = ?, descricao = ?, chave_acesso = ?, "
-            "atualizado_em = ? WHERE id = ?",
+            "atualizado_em = ?, ultimo_erro = ?, ultima_tentativa = ? WHERE id = ?",
             (dados.get("estado"), dados.get("valor") or "", dados.get("descricao") or "",
-             dados.get("chave_acesso") or "", dados.get("atualizado_em") or "", local["id"]),
+             dados.get("chave_acesso") or "", dados.get("atualizado_em") or "",
+             dados.get("ultimo_erro") or "", dados.get("ultima_tentativa") or "", local["id"]),
         )
 
 

@@ -93,6 +93,8 @@ def _tentar_emitir_automaticas(config, repo_clientes, repo_rec: RepositorioRecor
     for pendencia in repo_rec.listar_pendentes():
         if pendencia.estado != "aguardando_aprovacao":
             continue  # sem valor fixo, precisa de gente
+        if pendencia.ultimo_erro:
+            continue  # já falhou uma vez: espera alguém ver o motivo e clicar (não martela a Receita)
         cliente = repo_clientes.buscar(pendencia.documento)
         if cliente is None or not cliente.ativo:
             continue
@@ -127,6 +129,9 @@ def _disparar_emissao(config: ac.ConfiguracaoApp, cliente, pendencia: Recorrenci
     repo_rec = repositorio_recorrencias()
     registrar_historico = _registrar_no_historico(config.ambiente)
 
+    def ao_falhar(motivo: str) -> None:
+        repo_rec.registrar_falha(pendencia.id, motivo)
+
     def ao_autorizar(registro: dict) -> None:
         repo_rec.marcar_emitida(pendencia.id, registro.get("chave_acesso") or "")
         registrar_historico(registro)
@@ -139,6 +144,7 @@ def _disparar_emissao(config: ac.ConfiguracaoApp, cliente, pendencia: Recorrenci
         opcoes=OpcoesEmissao(competencia=competencia_data, dry_run=False),
         ambiente=config.ambiente,
         ao_autorizar=ao_autorizar,
+        ao_falhar=ao_falhar,
     )
 
 
@@ -156,8 +162,32 @@ def _para_tela(recorrencias: list[Recorrencia], clientes_por_documento: dict) ->
             "valor": r.valor,
             "descricao": r.descricao,
             "estado": r.estado,
+            "ultimo_erro": r.ultimo_erro,
+            "ultima_tentativa": r.ultima_tentativa,
         })
     return resultado
+
+
+def situacao_automatica(config: ac.ConfiguracaoApp) -> dict:
+    """Por que as notas mensais estão (ou não) saindo sozinhas — para a tela dizer."""
+    if not mensais_aqui(config):
+        return {"tipo": "outro_computador", "mensagem": (
+            "As notas mensais são emitidas pelo outro computador (o marcado em "
+            "Configuração → Avançado)."
+        )}
+    if config.recorrencia_modo != "automatico":
+        return {"tipo": "manual", "mensagem": (
+            "Modo manual: as notas mensais aparecem aqui e esperam você clicar em Emitir. "
+            "Para saírem sozinhas, mude para Automático em Configuração → Avançado."
+        )}
+    if faltando := config.pendencias():
+        return {"tipo": "parada", "mensagem": (
+            "A emissão automática está parada até completar a configuração: " + " ".join(faltando)
+        )}
+    return {"tipo": "ok", "mensagem": (
+        "Automático ligado: com o app aberto, as notas de clientes com valor fixo saem sozinhas "
+        "no dia (uma por vez, verificando de hora em hora)."
+    )}
 
 
 def registrar(app: FastAPI, pagina, config_tolerante) -> None:
@@ -171,6 +201,7 @@ def registrar(app: FastAPI, pagina, config_tolerante) -> None:
             pendentes=_para_tela(repo.listar_pendentes(), clientes_por_documento),
             recentes=_para_tela(recentes, clientes_por_documento),
             mensais_aqui=mensais_aqui(config_tolerante()),
+            automatica=situacao_automatica(config_tolerante()),
         )
 
     @app.post("/recorrencias/{id_}/emitir")

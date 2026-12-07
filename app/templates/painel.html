@@ -16,7 +16,14 @@
   </a>
   <a class="atalho" href="/recorrencias">
     <strong>Notas mensais</strong>
-    <span>{% if pendentes_recorrencia %}<b class="contador contador-alerta">{{ pendentes_recorrencia }}</b> esperando você{% else %}Nada pendente agora.{% endif %}</span>
+    <span>{% if mensais_com_erro %}
+  <div class="aviso aviso-erro" style="margin-top:18px">
+    <strong>{{ mensais_com_erro }} nota(s) mensal(is) não saíram.</strong>
+    Veja o motivo e emita em <a href="/recorrencias">Emitir nota → Mensais</a>.
+  </div>
+{% endif %}
+
+{% if pendentes_recorrencia %}<b class="contador contador-alerta">{{ pendentes_recorrencia }}</b> esperando você{% else %}Nada pendente agora.{% endif %}</span>
   </a>
   <a class="atalho" href="/clientes/novo">
     <strong>Novo cliente</strong><span>Cadastre uma vez, use sempre.</span>
