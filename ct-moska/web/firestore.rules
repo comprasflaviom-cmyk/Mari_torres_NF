@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // A senha fica no documento config/senha, campo "valor" (criado no console).
+    function senhaAtual() {
+      return get(/databases/$(database)/documents/config/senha).data.valor;
+    }
+    function organizador() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/organizadores/$(request.auth.uid))
+        && get(/databases/$(database)/documents/organizadores/$(request.auth.uid)).data.senha == senhaAtual();
+    }
+    // Placar: todo mundo lê, sem login. Só quem digitou a senha atual grava.
+    match /torneio/{id} {
+      allow read: if true;
+      allow write: if organizador()
+        && request.resource.data.keys().hasOnly(["c"]);
+    }
+    // Cada aparelho se libera gravando a senha certa no próprio registro.
+    // Trocar a senha no console bloqueia na hora quem usava a antiga.
+    match /organizadores/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.senha == senhaAtual();
+    }
+    // Ninguém lê nem grava a senha pelo site.
+    match /config/{doc} {
+      allow read, write: if false;
+    }
+  }
+}
