@@ -30,6 +30,8 @@ main,footer,.hero{position:relative;z-index:1}
 .escudo{width:clamp(70px,10vw,110px);height:auto;color:#fff;flex:none}
 .tag{display:inline-block;background:var(--lime);color:var(--on);font:800 13px Archivo,sans-serif;padding:5px 12px;border-radius:999px;margin-bottom:14px}
 h1{font:900 clamp(30px,4.6vw,50px)/1.02 Archivo,sans-serif;font-stretch:118%;margin:0;text-wrap:balance}
+.slogan{font:900 clamp(17px,2.2vw,22px)/1.1 Archivo,sans-serif;font-style:italic;font-stretch:110%;color:var(--lime);margin:12px 0 0;text-transform:uppercase}
+.spons{margin:14px 0 0;font-size:13px;color:#9aa0a8;letter-spacing:.02em}.spons b{color:#fff}
 .lead{color:#b9bec6;margin:10px 0 0;max-width:46ch}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
 .stat{border:1px solid #2b2f36;border-radius:14px;padding:10px 12px;background:#ffffff08}
@@ -114,14 +116,14 @@ footer .escudo{width:48px;color:var(--ink)}
       <span class="tag">Torneio interno 2026</span>
       __MOSKA__
       <h1>Torneio Interno CT Moska</h1>
-      <p class="lead">Quatro categorias, quatro grupos de três duplas, todos contra todos. O 1º de cada grupo vai para a semifinal.</p>
+      <p class="slogan">Fechando o ano com chave de ouro!</p><p class="lead">Cinco categorias, quatro grupos por categoria, todos contra todos no grupo. O 1º de cada grupo vai para a semifinal.</p><p class="spons">Patrocínio <b>Genial Investimentos</b></p>
     </div>
     <div class="hside">
       __ESCUDO__
       <div class="stats" style="width:100%">
-        <div class="stat"><b>4</b><span>categorias</span></div>
-        <div class="stat"><b>48</b><span>duplas</span></div>
-        <div class="stat"><b id="prog">0/60</b><span>jogos</span></div>
+        <div class="stat"><b>5</b><span>categorias</span></div>
+        <div class="stat"><b id="nd">0</b><span>duplas</span></div>
+        <div class="stat"><b id="prog">0</b><span>jogos</span></div>
       </div>
     </div>
   </div>
@@ -153,7 +155,15 @@ footer .escudo{width:48px;color:var(--ink)}
 const FB=null;
 const SITE="";
 {
-const CATS=[{id:"mo",nome:"Masculino Open",q:"18×9"},{id:"mi",nome:"Misto Open",q:"18×9"},{id:"in",nome:"Intermediário",q:"16×8"},{id:"ini",nome:"Iniciantes",q:"16×8"}];
+const CATS=[{id:"av",nome:"Open Avançado",q:"18×9"},{id:"mi",nome:"Open Misto",q:"18×9"},{id:"in",nome:"Intermediário",q:"16×8"},{id:"if",nome:"Iniciante Feminino",q:"16×8"},{id:"im",nome:"Iniciante Masculino",q:"16×8"}];
+// Duplas iniciais da planilha do CT (o organizador pode editar na aba Duplas). Vaga = slot sem dupla.
+const SL=["A1","A2","A3","B1","B2","B3","C1","C2","C3","D1","D2","D3"],SL10=["A1","A2","A3","B1","B2","B3","C1","C2","D1","D2"];
+const mk=(l,sl=SL)=>Object.fromEntries(l.map((n,i)=>[sl[i],n]));
+const DEF={
+ av:mk(["Lucas S / Lele","Rufino / Zamit","Deda / Guilherme","Eli / Tiago","Marcelo / Novarett","Thierry / Dede","Sandro / Loo","Flavio / Asfora","Pedro Camp / Diguinho","Ricardo / Bruno","Ary / Caze","Boi / Lucas"]),
+ mi:mk(["Bianca / Guilherme","Bruninha / Caio","May / Deda","Alexandre / Carol","Guh / Suzana","Thierry / Debora","Caze / Iza","Felipe / Maria","Giovana / Boi","Loo / Ilana"],SL10),
+ in:mk(["Diego / Vitinho","Fabiano / Rafa Fialho","Daniel / Alan","JF / Alexandre","Tom / Loo","Boi / Larissa","Davi / Felipe","Guh / Paulista","Renata / Dultra","Jota / Ilana","Fabio / Kaz","Caio Henrique / Hello"]),
+ if:{},im:{}};
 const GR=["A","B","C","D"];
 const M=[];
 for(const g of GR)M.push({id:g+"j1",g,a:g+"1",b:g+"2"},{id:g+"j2",g,a:g+"3",b:g+"1"},{id:g+"j3",g,a:g+"2",b:g+"3"});
@@ -161,9 +171,9 @@ M.push({id:"SF1",g:"S",a:{r:"A"},b:{r:"B"}},{id:"SF2",g:"S",a:{r:"C"},b:{r:"D"}}
 const byId=Object.fromEntries(M.map(m=>[m.id,m]));
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let D={c:{}},cat="mo",view="jogos",org=false,isOrg=false,api=null;
+let D={c:{}},cat="av",view="jogos",org=false,isOrg=false,api=null;
 try{const x=JSON.parse(localStorage.getItem("moska-ui")||"{}");if(CATS.some(c=>c.id===x.cat))cat=x.cat;if(["jogos","grupos","chave","duplas","regras"].includes(x.view))view=x.view}catch(e){}
-const C=(id=cat)=>{const c=D.c[id]||{};return{n:c.n||{},s:c.s||{},ov:c.ov||{},live:c.live||""}};
+const C=(id=cat)=>{const c=D.c[id]||{};return{id,n:c.n||{},s:c.s||{},ov:c.ov||{},live:c.live||""}};
 const catOf=id=>CATS.find(c=>c.id===id);
 const mName=id=>id==="SF1"?"Semifinal 1":id==="SF2"?"Semifinal 2":id==="F"?"Final":`Grupo ${id[0]} · Jogo ${id[2]}`;
 
@@ -171,19 +181,24 @@ function score(id,c=C()){const x=c.s[id];if(!x)return null;const a=parseInt(x[0]
 function done(id,c=C()){const s=score(id,c);return !!s&&s[0]!==s[1]}
 function team(m,side,c=C()){const o=c.ov[m.id+side];if(o)return o;const r=m[side];if(typeof r==="string")return r;
  if(r.w){if(!done(r.w,c))return null;const p=byId[r.w],s=score(r.w,c),A=team(p,"a",c),B=team(p,"b",c);return A&&B?(s[0]>s[1]?A:B):null}
- if(r.r){if(!M.filter(x=>x.g===r.r).every(x=>done(x.id,c)))return null;return table(r.r,c)[0].t}return null}
+ if(r.r){const gm=M.filter(x=>x.g===r.r&&active(x,c));const tb=table(r.r,c);if(!tb.length||!gm.every(x=>done(x.id,c)))return null;return tb[0].t}return null}
 function label(m,side){const r=m[side];return r.r?`1º do Grupo ${r.r}`:r.w?`Vencedor ${mName(r.w)}`:""}
-const tName=(t,c=C())=>c.n[t]||`Dupla ${t}`;
+const raw=(t,c=C())=>(t in c.n?c.n[t]:(DEF[c.id]?.[t]||"")).trim();
+const vaga=(t,c=C())=>!raw(t,c);
+const tName=(t,c=C())=>raw(t,c)||`Vaga ${t}`;
+const active=(m,c=C())=>typeof m.a!=="string"||(!vaga(m.a,c)&&!vaga(m.b,c));
+const AM=(c=C())=>M.filter(m=>active(m,c));
 function table(g,c=C()){
  const T=Object.fromEntries([1,2,3].map(i=>[g+i,{t:g+i,j:0,v:0,d:0,pf:0,pc:0}]));
- for(const m of M.filter(x=>x.g===g)){if(!done(m.id,c))continue;const[a,b]=score(m.id,c),A=T[m.a],B=T[m.b];
+ for(const t of Object.keys(T))if(vaga(t,c))delete T[t];
+ for(const m of M.filter(x=>x.g===g&&active(x,c))){if(!done(m.id,c))continue;const[a,b]=score(m.id,c),A=T[m.a],B=T[m.b];
   A.j++;B.j++;A.pf+=a;A.pc+=b;B.pf+=b;B.pc+=a;if(a>b){A.v++;B.d++}else{B.v++;A.d++}}
  return Object.values(T).sort((x,y)=>y.v-x.v||(y.pf-y.pc)-(x.pf-x.pc)||y.pf-x.pf||x.t.localeCompare(y.t))}
 function status(m,c=C()){if(done(m.id,c))return["done","Encerrado"];if(c.live===m.id)return["live","Ao vivo"];const s=score(m.id,c);if(s&&s[0]===s[1])return["","Confira"];return["","A jogar"]}
 
 function side(m,sd,s,w){
  const c=C(),t=team(m,sd),i=sd==="a"?0:1,cls=w==null?"":(w===i?"win":"lose");
- const nm=t?`<div class="tn">${esc(tName(t))}</div>${c.n[t]?`<div class="tid">Dupla ${t}</div>`:""}`:`<div class="tn tbd">${esc(label(m,sd))}</div>`;
+ const nm=t?`<div class="tn">${esc(tName(t))}</div><div class="tid">Dupla ${t}</div>`:`<div class="tn tbd">${esc(label(m,sd))}</div>`;
  const v=c.s[m.id]?.[i]??"";
  const sc=org&&t?`<input inputmode="numeric" aria-label="Pontos ${esc(tName(t))}" data-m="${m.id}" data-i="${i}" value="${esc(v)}">`:(s?s[i]:"–");
  return`<div class="t ${cls}"><div>${nm}</div><div class="sc">${sc}</div></div>`}
@@ -193,24 +208,26 @@ function card(m){
  return`<article class="m ${k==="live"?"live":""}"><div class="mh"><span>${mName(m.id)} · Quadra ${catOf(cat).q}</span><span class="chip ${k}">${txt}</span></div>${side(m,"a",s,w)}${side(m,"b",s,w)}${s&&s[0]===s[1]?'<div class="warn">Placar empatado: confira.</div>':""}${ctl}</article>`}
 
 const V={
- jogos:()=>GR.map(g=>`<h2>Grupo ${g}<small>${[1,2,3].map(i=>esc(tName(g+i))).join(" · ")}</small></h2><div class="grid">${M.filter(m=>m.g===g).map(card).join("")}</div>`).join("")+`<h2>Semifinal e final</h2><div class="grid">${["SF1","SF2","F"].map(id=>card(byId[id])).join("")}</div>`,
- grupos:()=>`<p class="note" style="margin-top:14px">Ordem: vitórias e, no empate, a pontuação (saldo de pontos, depois pontos feitos). Só o 1º de cada grupo avança.</p><div class="tables" style="margin-top:14px">${GR.map(g=>`<table><caption>Grupo ${g}</caption><thead><tr><th>#</th><th>Dupla</th><th>J</th><th>V</th><th>Pontos</th><th>Saldo</th></tr></thead><tbody>${table(g).map((r,i)=>`<tr class="${i===0&&r.j?"q":""}"><td>${i+1}º</td><td>${esc(tName(r.t))}${C().n[r.t]?`<div class="tid">Dupla ${r.t}</div>`:""}</td><td>${r.j}</td><td>${r.v}</td><td>${r.pf}:${r.pc}</td><td>${r.pf-r.pc>0?"+":""}${r.pf-r.pc}</td></tr>`).join("")}</tbody></table>`).join("")}</div>`,
+ jogos:()=>{if(!GR.some(g=>[1,2,3].some(i=>!vaga(g+i))))return`<div class="m" style="margin-top:18px"><h3 style="margin:0 0 4px">Duplas ainda não definidas</h3><p class="note">Assim que a organização cadastrar as duplas de ${esc(catOf(cat).nome)} na aba Duplas, os jogos aparecem aqui.</p></div>`;
+  return GR.map(g=>{const ms=M.filter(m=>m.g===g&&active(m));const ts=[1,2,3].map(i=>g+i).filter(t=>!vaga(t));return`<h2>Grupo ${g}<small>${ts.map(t=>esc(tName(t))).join(" · ")}</small></h2>${ms.length?`<div class="grid">${ms.map(card).join("")}</div>`:`<p class="note">Sem jogos neste grupo.</p>`}`}).join("")+`<h2>Semifinal e final</h2><div class="grid">${["SF1","SF2","F"].map(id=>card(byId[id])).join("")}</div>`},
+ grupos:()=>`<p class="note" style="margin-top:14px">Ordem: vitórias e, no empate, a pontuação (saldo de pontos, depois pontos feitos). Só o 1º de cada grupo avança.</p><div class="tables" style="margin-top:14px">${GR.map(g=>`<table><caption>Grupo ${g}</caption><thead><tr><th>#</th><th>Dupla</th><th>J</th><th>V</th><th>Pontos</th><th>Saldo</th></tr></thead><tbody>${table(g).map((r,i)=>`<tr class="${i===0&&r.j?"q":""}"><td>${i+1}º</td><td>${esc(tName(r.t))}<div class="tid">Dupla ${r.t}</div></td><td>${r.j}</td><td>${r.v}</td><td>${r.pf}:${r.pc}</td><td>${r.pf-r.pc>0?"+":""}${r.pf-r.pc}</td></tr>`).join("")}</tbody></table>`).join("")}</div>`,
  chave:()=>{const f=done("F")?(()=>{const s=score("F");return tName(s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b"))})():"";
   return`<h2>Chave · ${esc(catOf(cat).nome)}<small>Semifinal: 1º A x 1º B e 1º C x 1º D</small></h2><div class="br"><div class="semis">${card(byId.SF1)}${card(byId.SF2)}</div><svg viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H28V150H0M28 100H56" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fin">${card(byId.F)}</div></div>${f?`<div class="champ"><div><span class="tid" style="color:#9aa0a8">Campeões · ${esc(catOf(cat).nome)}</span><br><b>${esc(f)}</b></div></div>`:""}`},
- duplas:()=>`<p class="note" style="margin-top:14px">${org?"Digite o nome dos dois atletas de cada dupla (ex.: João / Pedro). Salva sozinho.":"Duplas da categoria "+esc(catOf(cat).nome)+"."}</p>`+GR.map(g=>`<h2>Grupo ${g}</h2><div class="duplas">${[1,2,3].map(i=>{const t=g+i;return org?`<div class="m"><label for="n-${t}">Dupla ${t}</label><input id="n-${t}" data-n="${t}" value="${esc(C().n[t]||"")}" placeholder="Atleta 1 / Atleta 2" autocomplete="off"></div>`:`<div class="m"><div class="tid">Dupla ${t}</div><div class="tn">${esc(tName(t))}</div></div>`}).join("")}</div>`).join(""),
+ duplas:()=>`<p class="note" style="margin-top:14px">${org?"Digite o nome dos dois atletas de cada dupla (ex.: João / Pedro). Salva sozinho.":"Duplas da categoria "+esc(catOf(cat).nome)+"."}</p>`+GR.map(g=>`<h2>Grupo ${g}</h2><div class="duplas">${[1,2,3].filter(i=>org||!vaga(g+i)).map(i=>{const t=g+i;return org?`<div class="m"><label for="n-${t}">Dupla ${t}</label><input id="n-${t}" data-n="${t}" value="${esc(raw(t))}" placeholder="Vaga · Atleta 1 / Atleta 2" autocomplete="off"></div>`:`<div class="m"><div class="tid">Dupla ${t}</div><div class="tn">${esc(tName(t))}</div></div>`}).join("")}</div>`).join(""),
  regras:()=>`<div class="rules" style="margin-top:18px">
+  <div class="m"><span class="big">5</span><h3>Categorias</h3><p>Open Avançado, Open Misto, Intermediário, Iniciante Feminino e Iniciante Masculino. Até 12 duplas por categoria.</p></div>
   <div class="m"><span class="big">4 × 3</span><h3>Grupos</h3><p>Quatro grupos com três duplas cada. Todos se enfrentam dentro do grupo.</p></div>
   <div class="m"><span class="big">1º</span><h3>Classificação</h3><p>Passa só o primeiro de cada grupo. Semifinal: 1º A x 1º B e 1º C x 1º D. Depois, a final.</p></div>
   <div class="m"><span class="big">Pontos</span><h3>Desempate</h3><p>O critério de desempate é a pontuação: saldo de pontos e, se continuar empatado, pontos feitos.</p></div>
-  <div class="m"><span class="big">18×9</span><h3>Masculino Open e Misto Open</h3><p>Jogam na quadra 18×9.</p></div>
-  <div class="m"><span class="big">16×8</span><h3>Intermediário e Iniciantes</h3><p>Jogam na quadra 16×8.</p></div></div>`};
+  <div class="m"><span class="big">18×9</span><h3>Open Avançado e Open Misto</h3><p>Jogam na quadra 18×9.</p></div>
+  <div class="m"><span class="big">16×8</span><h3>Intermediário e Iniciantes</h3><p>Jogam na quadra 16×8.</p></div>`};
 
 function render(){
  const a=document.activeElement,keep=a&&(a.dataset.m?`[data-m="${a.dataset.m}"][data-i="${a.dataset.i}"]`:a.dataset.n?`[data-n="${a.dataset.n}"]`:null);
- $("cats").innerHTML=CATS.map(c=>{const n=M.filter(m=>done(m.id,C(c.id))).length;return`<button class="cat" data-c="${c.id}" aria-pressed="${c.id===cat}">${c.nome}<small>Quadra ${c.q} · ${n}/15</small></button>`}).join("");
+ $("cats").innerHTML=CATS.map(c=>{const cc=C(c.id),n=AM(cc).filter(m=>done(m.id,cc)).length,tot=AM(cc).length;return`<button class="cat" data-c="${c.id}" aria-pressed="${c.id===cat}">${c.nome}<small>Quadra ${c.q} · ${GR.some(g=>[1,2,3].some(i=>!vaga(g+i,cc)))?n+"/"+tot+" jogos":"duplas a definir"}</small></button>`}).join("");
  for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===view);
  $("v").innerHTML=V[view]();
- $("prog").textContent=CATS.reduce((t,c)=>t+M.filter(m=>done(m.id,C(c.id))).length,0)+"/60";
+ {let dn=0,tt=0,du=0;for(const c of CATS){const cc=C(c.id);const am=AM(cc);dn+=am.filter(m=>done(m.id,cc)).length;tt+=am.length;du+=SL.filter(t=>!vaga(t,cc)).length}$("prog").textContent=dn+"/"+tt;$("nd").textContent=du}
  if(keep){const el=document.querySelector(keep);if(el){el.focus();const n=el.value.length;el.setSelectionRange?.(n,n)}}}
 const ui=()=>{try{localStorage.setItem("moska-ui",JSON.stringify({cat,view}))}catch(e){}};
 
@@ -242,8 +259,8 @@ function waText(){
  const c=catOf(cat),L=[`*🏐 Torneio Interno CT Moska*`,`*${c.nome}* · quadra ${c.q}`,""];
  const nm=(m,sd)=>{const t=team(m,sd);return t?tName(t):label(m,sd)};
  const lv=M.find(m=>m.id===C().live&&!done(m.id));if(lv)L.push(`🔴 *Ao vivo:* ${nm(lv,"a")} x ${nm(lv,"b")}`,"");
- const fin=M.filter(m=>done(m.id));if(fin.length){L.push("*✅ Resultados*");fin.forEach(m=>{const s=score(m.id);L.push(`${mName(m.id)}: ${nm(m,"a")} *${s[0]} x ${s[1]}* ${nm(m,"b")}`)});L.push("")}
- const nx=M.filter(m=>!done(m.id)&&m.id!==C().live).slice(0,4);if(nx.length){L.push("*⏭️ Próximos jogos*");nx.forEach(m=>L.push(`${mName(m.id)}: ${nm(m,"a")} x ${nm(m,"b")}`));L.push("")}
+ const fin=AM().filter(m=>done(m.id));if(fin.length){L.push("*✅ Resultados*");fin.forEach(m=>{const s=score(m.id);L.push(`${mName(m.id)}: ${nm(m,"a")} *${s[0]} x ${s[1]}* ${nm(m,"b")}`)});L.push("")}
+ const nx=AM().filter(m=>!done(m.id)&&m.id!==C().live).slice(0,4);if(nx.length){L.push("*⏭️ Próximos jogos*");nx.forEach(m=>L.push(`${mName(m.id)}: ${nm(m,"a")} x ${nm(m,"b")}`));L.push("")}
  for(const g of GR){L.push(`*Grupo ${g}*`);table(g).forEach((r,i)=>L.push(`${i+1}º ${tName(r.t)} — ${r.v}V (saldo ${r.pf-r.pc>0?"+":""}${r.pf-r.pc})`));L.push("")}
  if(done("F")){const s=score("F");L.push(`*🏆 CAMPEÕES: ${tName(s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b"))}*`)}
  if(SITE)L.push("","Acompanhe ao vivo: "+SITE);
