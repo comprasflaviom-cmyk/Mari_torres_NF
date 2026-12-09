@@ -10,16 +10,20 @@
 /* VOICE: torneio de CT levado a sério — limpo, esportivo, placar na frente.
    IDEA: o painel de resultados de um circuito profissional de futevôlei, com as linhas da quadra 18×9 desenhadas.
    PICTURE: faixa escura com o grafite CT Moska e o escudo em branco sobre as linhas da quadra; depois os jogos e a chave.
-   COLOUR and TYPE: preto quadra, branco, um verde-limão elétrico de acento; Archivo larga e pesada nos títulos e números.
+   COLOUR and TYPE: preto e amarelo do CT; branco de apoio, o amarelo do CT de acento; Archivo larga e pesada nos títulos e números.
    LAYOUT: faixa de destaque, barra fixa de categoria + abas, grade de cartões; chave em 3 colunas no desktop. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f3f1,#0b0c0e);--panel:light-dark(#ffffff,#15171b);--ink:light-dark(#0e0f11,#f2f2ef);
---mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#e2e2de,#262a30);--hero:#0b0c0e;--lime:#c8ff2e;--live:#ff3b30;--on:#0b0c0e}
+--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#e2e2de,#262a30);--hero:#0b0c0e;--lime:#ffd200;--live:#ff3b30;--on:#0b0c0e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
-.hero{background:var(--hero);color:#fff;position:relative;overflow:hidden}
+.wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
+.wm .escudo{width:min(70vw,560px);height:auto;color:var(--ink);opacity:.07}
+main,footer,.hero{position:relative;z-index:1}
+.m,table{background:color-mix(in srgb,var(--panel) 80%,transparent)}
+.hero{background:var(--hero);color:#fff;overflow:hidden}
 .court{position:absolute;inset:0;width:100%;height:100%;opacity:.16}
 .hin{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:clamp(22px,4vw,48px)}
 .moska{width:min(100%,520px);height:auto;display:block;color:#fff}
@@ -39,7 +43,7 @@ h1{font:900 clamp(30px,4.6vw,50px)/1.02 Archivo,sans-serif;font-stretch:118%;mar
 .cat small{font:600 12px Archivo,sans-serif;color:var(--mute)}
 .cat[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cat[aria-pressed=true] small{color:var(--lime)}
-:root[data-theme=light] .cat[aria-pressed=true] small{color:#c8ff2e}
+:root[data-theme=light] .cat[aria-pressed=true] small{color:#ffd200}
 .tab{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:700 15px Archivo,sans-serif;cursor:pointer}
 .tab[aria-selected=true]{background:var(--lime);color:var(--on)}
 .btn{font:800 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;flex:none}
@@ -102,8 +106,9 @@ footer .escudo{width:48px;color:var(--ink)}
 </style>
 </head>
 <body>
+<div class="wm" aria-hidden="true">__ESCUDO3__</div>
 <header class="hero">
-  <svg class="court" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#c8ff2e" stroke-width="3"><rect x="150" y="90" width="900" height="450" rx="2"/><line x1="600" y1="60" x2="600" y2="570" stroke-width="6"/><line x1="150" y1="315" x2="1050" y2="315" stroke-dasharray="10 14" opacity=".5"/></g></svg>
+  <svg class="court" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#ffd200" stroke-width="3"><rect x="150" y="90" width="900" height="450" rx="2"/><line x1="600" y1="60" x2="600" y2="570" stroke-width="6"/><line x1="150" y1="315" x2="1050" y2="315" stroke-dasharray="10 14" opacity=".5"/></g></svg>
   <div class="wrap hin">
     <div>
       <span class="tag">Torneio interno 2026</span>
