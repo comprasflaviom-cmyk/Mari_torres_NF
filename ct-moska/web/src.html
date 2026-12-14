@@ -157,12 +157,12 @@ const SITE="";
 {
 const CATS=[{id:"av",nome:"Open Avançado",q:"18×9"},{id:"mi",nome:"Open Misto",q:"18×9"},{id:"in",nome:"Intermediário",q:"16×8"},{id:"if",nome:"Iniciante Feminino",q:"16×8"},{id:"im",nome:"Iniciante Masculino",q:"16×8"}];
 // Duplas iniciais da planilha do CT (o organizador pode editar na aba Duplas). Vaga = slot sem dupla.
-const SL=["A1","A2","A3","B1","B2","B3","C1","C2","C3","D1","D2","D3"],SL10=["A1","A2","A3","B1","B2","B3","C1","C2","D1","D2"];
-const mk=(l,sl=SL)=>Object.fromEntries(l.map((n,i)=>[sl[i],n]));
+const SL=["A1","A2","A3","B1","B2","B3","C1","C2","C3","D1","D2","D3"];
+const mk=l=>Object.fromEntries(l.map((n,i)=>[SL[i],n]).filter(x=>x[1]));
 const DEF={
- av:mk(["Lucas S / Lele","Rufino / Zamit","Deda / Guilherme","Eli / Tiago","Marcelo / Novarett","Thierry / Dede","Sandro / Loo","Flavio / Asfora","Pedro Camp / Diguinho","Ricardo / Bruno","Ary / Caze","Boi / Lucas"]),
- mi:mk(["Bianca / Guilherme","Bruninha / Caio","May / Deda","Alexandre / Carol","Guh / Suzana","Thierry / Debora","Caze / Iza","Felipe / Maria","Giovana / Boi","Loo / Ilana"],SL10),
- in:mk(["Diego / Vitinho","Fabiano / Rafa Fialho","Daniel / Alan","JF / Alexandre","Tom / Loo","Boi / Larissa","Davi / Felipe","Guh / Paulista","Renata / Dultra","Jota / Ilana","Fabio / Kaz","Caio Henrique / Hello"]),
+ av:mk(["Eliomar / Tiago","Pedro / Diguinho","Ricardo / Bruno", "Marcelo / Felipe","Ary / Caze","Boi / Lucas", "Rafa Rufino / Zamit","Lucas / Lele","André / Thierry", "Flávio / Asfora","Sandro / Loo","Deda / Guilherme"]),
+ mi:mk(["Suzana / Guh","Alexandre / Carol","Eli / Fatinha", "Loo / Ilana","Guilherme / Bianca","Caze / Isa", "Felipe / Maria","May / Deda","Giovana / Boi", "Débora / Thierry","Bruna / Caio",""]),
+ in:mk(["Caio Henrique / Hello","Renata / Dultra","Jota / Ilana", "Fábio / Kaz","Felipe / Davi","JF / Alexandre", "Fabiano / Rafa Fialho","Guh / Paulista","Diego / Vitinho", "Boi / Larissa","Tom / Loo","Alan / Daniel"]),
  if:{},im:{}};
 const GR=["A","B","C","D"];
 const M=[];
