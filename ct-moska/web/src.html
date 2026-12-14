@@ -116,12 +116,12 @@ footer .escudo{width:48px;color:var(--ink)}
       <span class="tag">Torneio interno 2026</span>
       __MOSKA__
       <h1>Torneio Interno CT Moska</h1>
-      <p class="slogan">Fechando o ano com chave de ouro!</p><p class="lead">Cinco categorias, quatro grupos por categoria, todos contra todos no grupo. O 1º de cada grupo vai para a semifinal.</p><p class="spons">Patrocínio <b>Genial Investimentos</b></p>
+      <p class="slogan">Fechando o ano com chave de ouro!</p><p class="lead">Quatro categorias, quatro grupos por categoria, todos contra todos no grupo. O 1º de cada grupo vai para a semifinal.</p><p class="spons">Patrocínio <b>Genial Investimentos</b></p>
     </div>
     <div class="hside">
       __ESCUDO__
       <div class="stats" style="width:100%">
-        <div class="stat"><b>5</b><span>categorias</span></div>
+        <div class="stat"><b>4</b><span>categorias</span></div>
         <div class="stat"><b id="nd">0</b><span>duplas</span></div>
         <div class="stat"><b id="prog">0</b><span>jogos</span></div>
       </div>
@@ -155,7 +155,7 @@ footer .escudo{width:48px;color:var(--ink)}
 const FB=null;
 const SITE="";
 {
-const CATS=[{id:"av",nome:"Open Avançado",q:"18×9"},{id:"mi",nome:"Open Misto",q:"18×9"},{id:"in",nome:"Intermediário",q:"16×8"},{id:"if",nome:"Iniciante Feminino",q:"16×8"},{id:"im",nome:"Iniciante Masculino",q:"16×8"}];
+const CATS=[{id:"av",nome:"Open Avançado",q:"18×9"},{id:"mi",nome:"Open Misto",q:"18×9"},{id:"in",nome:"Intermediário",q:"16×8"},{id:"ini",nome:"Iniciante",q:"16×8"}];
 // Duplas iniciais da planilha do CT (o organizador pode editar na aba Duplas). Vaga = slot sem dupla.
 const SL=["A1","A2","A3","B1","B2","B3","C1","C2","C3","D1","D2","D3"];
 const mk=l=>Object.fromEntries(l.map((n,i)=>[SL[i],n]).filter(x=>x[1]));
@@ -163,7 +163,7 @@ const DEF={
  av:mk(["Eliomar / Tiago","Pedro / Diguinho","Ricardo / Bruno", "Marcelo / Felipe","Ary / Caze","Boi / Lucas", "Rafa Rufino / Zamit","Lucas / Lele","André / Thierry", "Flávio / Asfora","Sandro / Loo","Deda / Guilherme"]),
  mi:mk(["Suzana / Guh","Alexandre / Carol","Eli / Fatinha", "Loo / Ilana","Guilherme / Bianca","Caze / Isa", "Felipe / Maria","May / Deda","Giovana / Boi", "Débora / Thierry","Bruna / Caio",""]),
  in:mk(["Caio Henrique / Hello","Renata / Dultra","Jota / Ilana", "Fábio / Kaz","Felipe / Davi","JF / Alexandre", "Fabiano / Rafa Fialho","Guh / Paulista","Diego / Vitinho", "Boi / Larissa","Tom / Loo","Alan / Daniel"]),
- if:{},im:{}};
+ ini:{}};
 const GR=["A","B","C","D"];
 const M=[];
 for(const g of GR)M.push({id:g+"j1",g,a:g+"1",b:g+"2"},{id:g+"j2",g,a:g+"3",b:g+"1"},{id:g+"j3",g,a:g+"2",b:g+"3"});
@@ -215,7 +215,7 @@ const V={
   return`<h2>Chave · ${esc(catOf(cat).nome)}<small>Semifinal: 1º A x 1º B e 1º C x 1º D</small></h2><div class="br"><div class="semis">${card(byId.SF1)}${card(byId.SF2)}</div><svg viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H28V150H0M28 100H56" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fin">${card(byId.F)}</div></div>${f?`<div class="champ"><div><span class="tid" style="color:#9aa0a8">Campeões · ${esc(catOf(cat).nome)}</span><br><b>${esc(f)}</b></div></div>`:""}`},
  duplas:()=>`<p class="note" style="margin-top:14px">${org?"Digite o nome dos dois atletas de cada dupla (ex.: João / Pedro). Salva sozinho.":"Duplas da categoria "+esc(catOf(cat).nome)+"."}</p>`+GR.map(g=>`<h2>Grupo ${g}</h2><div class="duplas">${[1,2,3].filter(i=>org||!vaga(g+i)).map(i=>{const t=g+i;return org?`<div class="m"><label for="n-${t}">Dupla ${t}</label><input id="n-${t}" data-n="${t}" value="${esc(raw(t))}" placeholder="Vaga · Atleta 1 / Atleta 2" autocomplete="off"></div>`:`<div class="m"><div class="tid">Dupla ${t}</div><div class="tn">${esc(tName(t))}</div></div>`}).join("")}</div>`).join(""),
  regras:()=>`<div class="rules" style="margin-top:18px">
-  <div class="m"><span class="big">5</span><h3>Categorias</h3><p>Open Avançado, Open Misto, Intermediário, Iniciante Feminino e Iniciante Masculino. Até 12 duplas por categoria.</p></div>
+  <div class="m"><span class="big">4</span><h3>Categorias</h3><p>Open Avançado, Open Misto, Intermediário e Iniciante. Até 12 duplas por categoria.</p></div>
   <div class="m"><span class="big">4 × 3</span><h3>Grupos</h3><p>Quatro grupos com três duplas cada. Todos se enfrentam dentro do grupo.</p></div>
   <div class="m"><span class="big">1º</span><h3>Classificação</h3><p>Passa só o primeiro de cada grupo. Semifinal: 1º A x 1º B e 1º C x 1º D. Depois, a final.</p></div>
   <div class="m"><span class="big">Pontos</span><h3>Desempate</h3><p>O critério de desempate é a pontuação: saldo de pontos e, se continuar empatado, pontos feitos.</p></div>
