@@ -40,7 +40,9 @@ h1{font:900 clamp(30px,4.6vw,50px)/1.02 Archivo,sans-serif;font-stretch:118%;mar
 .hside{display:flex;flex-direction:column;align-items:flex-end;gap:18px}
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .row{display:flex;gap:8px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
-.row+.row{padding-top:0}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:10px}
+.cats .cat{width:100%}
+.sm{display:none}
 .cat{flex:none;display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:7px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:800 15px Archivo,sans-serif;text-align:left}
 .cat small{font:600 12px Archivo,sans-serif;color:var(--mute)}
 .cat[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -104,7 +106,8 @@ footer{border-top:1px solid var(--line);padding-block:22px;color:var(--mute);fon
 footer .escudo{width:48px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:760px){.hin{grid-template-columns:1fr}.hside{flex-direction:row;align-items:center;justify-content:space-between}.br{grid-template-columns:1fr}.br svg{display:none}.br .fin{margin-top:22px}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:8px}.stat{padding:8px 10px}.stat b{font-size:19px}.escudo{width:64px}}
+@media(max-width:760px){.bar{position:static}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.lg{display:none}.sm{display:inline}#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.tab{padding:0 4px;font-size:13.5px}.cat{padding:7px 12px;font-size:14px}table{font-size:13px}th,td{padding:8px}.stat{padding:8px 10px}.stat b{font-size:19px}.escudo{width:64px}}
 </style>
 </head>
 <body>
@@ -129,11 +132,11 @@ footer .escudo{width:48px;color:var(--ink)}
   </div>
 </header>
 <div class="bar"><div class="wrap">
-  <div class="row" id="cats"></div>
+  <div class="cats" id="cats"></div>
   <div class="row" role="tablist" id="tabs">
     <button class="tab" role="tab" data-v="jogos" aria-selected="true">Jogos</button>
     <button class="tab" role="tab" data-v="grupos">Grupos</button>
-    <button class="tab" role="tab" data-v="chave">Semifinal e final</button>
+    <button class="tab" role="tab" data-v="chave"><span class="lg">Semifinal e final</span><span class="sm">Finais</span></button>
     <button class="tab" role="tab" data-v="duplas">Duplas</button>
     <button class="tab" role="tab" data-v="regras">Regras</button>
   </div>
