@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Torneio Interno CT Moska</title>
+<meta name="description" content="Jogos, placares ao vivo, grupos e chave do Torneio Interno CT Moska 2026.">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Torneio Interno CT Moska 2026">
+<meta property="og:description" content="Placar ao vivo, grupos e chave das 4 categorias. Fechando o ano com chave de ouro!">
+<meta property="og:image" content="https://torneio-interno-ct-moska.web.app/og.png">
+<meta property="og:url" content="https://torneio-interno-ct-moska.web.app">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="CT Moska">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -123,6 +134,16 @@ tr.q td:first-child{background:var(--y);color:var(--on)}
 .champ b{display:block;font:900 clamp(28px,4vw,44px)/1 "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase}
 .champ .tid{color:#3a3200!important}
 .champ svg{width:54px;height:54px;flex:none}
+.champ .act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.champ .act button{font:700 15px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#0a0a0a;color:var(--y);cursor:pointer}
+.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.hall .m{display:flex;flex-direction:column;gap:6px}
+.hall .m.got{border-color:var(--y);background:linear-gradient(160deg,#ffd2001f,transparent 60%),var(--panel)}
+.hall .cn{font:800 15px "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase;color:var(--y)}
+.hall .w{font:800 24px/1.1 "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase}
+.hall .w.no{color:var(--mute);font-size:19px}
+.hall button{align-self:flex-start;margin-top:4px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 /* duplas e regras */
 .duplas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
 .duplas label{display:block;font:600 12px Barlow,sans-serif;color:var(--mute);margin-bottom:6px}
@@ -256,7 +277,7 @@ const V={
   return GR.map(g=>{const ms=M.filter(m=>m.g===g&&active(m));const ts=[1,2,3].map(i=>g+i).filter(t=>!vaga(t));return`<h2><span class="brush">Grupo ${g}</span><small>${ts.map(t=>esc(tName(t))).join(" · ")}</small></h2>${ms.length?`<div class="grid">${ms.map(card).join("")}</div>`:`<p class="note">Sem jogos neste grupo.</p>`}`}).join("")+`<h2><span class="brush">Semifinal e final</span></h2><div class="grid">${["SF1","SF2","F"].map(id=>card(byId[id])).join("")}</div>`},
  grupos:()=>`<p class="note" style="margin-top:14px">Ordem: vitórias e, no empate, a pontuação (saldo de pontos, depois pontos feitos). Só o 1º de cada grupo avança.</p><div class="tables" style="margin-top:14px">${GR.map(g=>`<table><caption>Grupo ${g}</caption><thead><tr><th>#</th><th>Dupla</th><th>J</th><th>V</th><th>Pontos</th><th>Saldo</th></tr></thead><tbody>${table(g).map((r,i)=>`<tr class="${i===0&&r.j?"q":""}"><td>${i+1}º</td><td>${esc(tName(r.t))}<div class="tid">Dupla ${r.t}</div></td><td>${r.j}</td><td>${r.v}</td><td>${r.pf}:${r.pc}</td><td>${r.pf-r.pc>0?"+":""}${r.pf-r.pc}</td></tr>`).join("")}</tbody></table>`).join("")}</div>`,
  chave:()=>{const f=done("F")?(()=>{const s=score("F");return tName(s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b"))})():"";
-  return`<h2><span class="brush">Chave</span> ${esc(catOf(cat).nome)}<small>Semifinal: 1º A x 1º B e 1º C x 1º D</small></h2><div class="br"><div class="semis">${card(byId.SF1)}${card(byId.SF2)}</div><svg viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H28V150H0M28 100H56" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fin">${card(byId.F)}</div></div>${f?`<div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg><div><span class="tid">Campeões · ${esc(catOf(cat).nome)}</span><br><b>${esc(f)}</b></div></div>`:""}`},
+  return`<h2><span class="brush">Chave</span> ${esc(catOf(cat).nome)}<small>Semifinal: 1º A x 1º B e 1º C x 1º D</small></h2><div class="br"><div class="semis">${card(byId.SF1)}${card(byId.SF2)}</div><svg viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H28V150H0M28 100H56" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fin">${card(byId.F)}</div></div>${f?`<div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg><div><span class="tid">Campeões · ${esc(catOf(cat).nome)}</span><br><b>${esc(f)}</b></div><div class="act"><button data-card="${cat}">Card dos campeões</button><button data-party="1">Comemorar de novo</button></div></div>`:""}${hall()}`},
  duplas:()=>`<p class="note" style="margin-top:14px">${org?"Digite o nome dos dois atletas de cada dupla (ex.: João / Pedro). Salva sozinho.":"Duplas da categoria "+esc(catOf(cat).nome)+"."}</p>`+GR.map(g=>`<h2><span class="brush">Grupo ${g}</span></h2><div class="duplas">${[1,2,3].filter(i=>org||!vaga(g+i)).map(i=>{const t=g+i;return org?`<div class="m"><label for="n-${t}">Dupla ${t}</label><input id="n-${t}" data-n="${t}" value="${esc(raw(t))}" placeholder="Vaga · Atleta 1 / Atleta 2" autocomplete="off"></div>`:`<div class="m"><div class="tid">Dupla ${t}</div><div class="tn">${esc(tName(t))}</div></div>`}).join("")}</div>`).join(""),
  regras:()=>`<div class="rules" style="margin-top:18px">
   <div class="m"><span class="big">4</span><h3>Categorias</h3><p>Open Avançado, Open Misto, Intermediário e Iniciante. Até 12 duplas por categoria.</p></div>
@@ -274,8 +295,42 @@ function spot(){
  if(!m)return h("Agora na quadra")+`<p class="e">Duplas desta categoria ainda não definidas.</p>`;
  const s=score(m.id);
  return h(lv?'<span class="dot"></span>Ao vivo':"Próximo jogo")+["a","b"].map((sd,i)=>`<div class="vs"><div class="n">${esc(tName(team(m,sd)))}</div><div class="p${s?"":" e"}">${s?s[i]:"–"}</div></div>`).join("")+`<p class="e" style="font-size:13px">${mName(m.id)}</p>`}
+function champOf(id){const c=C(id);if(!done("F",c))return null;const s=score("F",c),aw=s[0]>s[1],w=team(byId.F,aw?"a":"b",c),l=team(byId.F,aw?"b":"a",c);return{w:tName(w,c),l:tName(l,c),p:aw?s:[s[1],s[0]]}}
+function hall(){return`<h2><span class="brush">Hall dos campeões</span><small>Todas as categorias</small></h2><div class="hall">${CATS.map(c=>{const h=champOf(c.id);return`<div class="m ${h?"got":""}"><span class="cn">${esc(c.nome)}</span>${h?`<span class="w">${esc(h.w)}</span><span class="tid">Final: ${h.p[0]} x ${h.p[1]} sobre ${esc(h.l)}</span><button class="btn" data-card="${c.id}">Card dos campeões</button>`:`<span class="w no">Em disputa</span>`}</div>`}).join("")}</div>`}
+// comemoração: confete preto e amarelo
+function party(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let cv=$("fx");if(!cv){cv=document.createElement("canvas");cv.id="fx";document.body.append(cv)}
+ const x=cv.getContext("2d"),W=cv.width=innerWidth*devicePixelRatio,H=cv.height=innerHeight*devicePixelRatio,k=devicePixelRatio;
+ const P=Array.from({length:180},(_,i)=>({x:W*(i%2?.15:.85),y:H*.35,vx:(Math.random()*2-1)*12*k+(i%2?6:-6)*k,vy:-(Math.random()*16+8)*k,r:Math.random()*Math.PI,vr:Math.random()*.3-.15,w:(6+Math.random()*8)*k,h:(4+Math.random()*6)*k,c:["#ffd200","#ffb800","#ffffff","#111111"][i%4]}));
+ let t=0;(function f(){x.clearRect(0,0,W,H);for(const p of P){p.vy+=.45*k;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+  if(++t<240)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})()}
+function celebrate(){const h=champOf(cat);if(!h)return;let seen={};try{seen=JSON.parse(localStorage.getItem("moska-festa")||"{}")}catch(e){}
+ const key=cat+":"+h.w;if(seen[cat]===key)return;seen[cat]=key;try{localStorage.setItem("moska-festa",JSON.stringify(seen))}catch(e){}
+ party();toast("Temos campeões no "+catOf(cat).nome+"!")}
+// card dos campeões (1080x1350) para WhatsApp e Instagram
+async function makeCard(id){
+ const h=champOf(id),c=catOf(id);if(!h)return;toast("Gerando o card…");
+ try{await Promise.all(['900 italic 120px "Barlow Condensed"','800 italic 60px "Barlow Condensed"','600 30px Barlow'].map(f=>document.fonts.load(f)))}catch(e){}
+ const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0a0a0a");g.addColorStop(.7,"#140e05");g.addColorStop(1,"#241806");x.fillStyle=g;x.fillRect(0,0,W,H);
+ g=x.createRadialGradient(W*.9,60,10,W*.9,60,700);g.addColorStop(0,"#ffd20066");g.addColorStop(1,"#ffd20000");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.save();x.globalAlpha=.07;x.strokeStyle="#fff";x.lineWidth=1.5;x.translate(W/2,H/2);x.rotate(-.14);for(let i=-1200;i<1200;i+=34){x.beginPath();x.moveTo(i,-1200);x.lineTo(i,1200);x.stroke();x.beginPath();x.moveTo(-1200,i);x.lineTo(1200,i);x.stroke()}x.restore();
+ const svgImg=async(el,col,w)=>{const t=el.outerHTML.replace(/currentColor/g,col).replace("<svg ",`<svg width="${w}" `);const im=new Image();im.src=URL.createObjectURL(new Blob([t],{type:"image/svg+xml"}));await im.decode();return im};
+ try{const lg=await svgImg(document.querySelector(".moska"),"#ffd200",480);x.drawImage(lg,(W-480)/2,130,480,480*lg.naturalHeight/lg.naturalWidth)}catch(e){}
+ try{const es=await svgImg(document.querySelector("footer .escudo"),"#ffffff",150);x.save();x.globalAlpha=.08;x.drawImage(es,W/2-330,560,660,660*es.naturalHeight/es.naturalWidth);x.restore()}catch(e){}
+ const brush=(cx,cy,w,hh)=>{x.save();x.translate(cx,cy);x.rotate(-.03);x.fillStyle="#ffd200";x.beginPath();const p=[[-.48,-.3],[-.2,-.4],[.2,-.36],[.5,-.46],[.47,-.1],[.5,.15],[.46,.44],[.1,.38],[-.25,.46],[-.49,.4],[-.46,.1],[-.5,-.12]];p.forEach(([a,b],i)=>x[i?"lineTo":"moveTo"](a*w,b*hh));x.closePath();x.fill();x.restore()};
+ x.textAlign="center";x.fillStyle="#fff";x.font='800 italic 44px "Barlow Condensed",sans-serif';x.fillText("TORNEIO INTERNO 2026",W/2,560);
+ brush(W/2,690,760,170);x.fillStyle="#0a0a0a";x.font='900 italic 150px "Barlow Condensed",sans-serif';x.fillText("CAMPEÕES",W/2,742);
+ x.fillStyle="#ffd200";x.font='800 italic 52px "Barlow Condensed",sans-serif';x.fillText(c.nome.toUpperCase(),W/2,850);
+ let fs=104;x.font=`900 italic ${fs}px "Barlow Condensed",sans-serif`;const nm=h.w.toUpperCase();while(x.measureText(nm).width>W-120&&fs>50){fs-=4;x.font=`900 italic ${fs}px "Barlow Condensed",sans-serif`}
+ x.fillStyle="#fff";x.fillText(nm,W/2,990);
+ x.font='600 34px Barlow,sans-serif';x.fillStyle="#cfcac0";x.fillText(`Final: ${h.p[0]} x ${h.p[1]} sobre ${h.l}`,W/2,1065);
+ x.fillStyle="#ffd200";x.fillRect(0,1180,W,90);x.fillStyle="#0a0a0a";x.font='800 italic 40px "Barlow Condensed",sans-serif';x.fillText("CT MOSKA · FUTEVÔLEI · RJ",W/2,1240);
+ x.fillStyle="#a19d94";x.font='600 26px Barlow,sans-serif';x.fillText("Patrocínio Genial Investimentos",W/2,1318);
+ const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const file=new File([blob],`campeoes-${id}.png`,{type:"image/png"});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Campeões "+c.nome});return}}catch(e){if(e.name==="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.append(a);a.click();a.remove();toast("Card baixado! Mande no grupo.")}
 function render(){
- $("spot").innerHTML=spot();
+ $("spot").innerHTML=spot();setTimeout(celebrate,300);
  const a=document.activeElement,keep=a&&(a.dataset.m?`[data-m="${a.dataset.m}"][data-i="${a.dataset.i}"]`:a.dataset.n?`[data-n="${a.dataset.n}"]`:null);
  $("cats").innerHTML=CATS.map(c=>{const cc=C(c.id),n=AM(cc).filter(m=>done(m.id,cc)).length,tot=AM(cc).length;return`<button class="cat" data-c="${c.id}" aria-pressed="${c.id===cat}">${c.nome}<small>Quadra ${c.q} · ${GR.some(g=>[1,2,3].some(i=>!vaga(g+i,cc)))?n+"/"+tot+" jogos":"duplas a definir"}</small></button>`}).join("");
  for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===view);
@@ -300,6 +355,9 @@ $("v").addEventListener("input",e=>{const t=e.target;
  if(t.dataset.n){put([cat,"n",t.dataset.n],t.value.slice(0,60))}});
 $("v").addEventListener("change",e=>{if(e.target.dataset.n)render()});
 $("v").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.card)return makeCard(b.dataset.card);
+ if(b.dataset.party)return party();
+ if(b.dataset.clr&&!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar limpar?";b.style.borderColor="var(--live)";setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Limpar";b.style.borderColor=""}},3000);return}
  if(b.dataset.live){put([cat,"live"],C().live===b.dataset.live?"":b.dataset.live,1);render()}
  if(b.dataset.clr){put([cat,"s",b.dataset.clr],undefined,1);if(C().live===b.dataset.clr)put([cat,"live"],"",1);render()}});
 const setOrg=v=>{org=v;$("org").setAttribute("aria-pressed",v);$("org").textContent=v?"Sair da área do organizador":"Área do organizador";render()};
