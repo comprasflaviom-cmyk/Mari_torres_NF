@@ -143,6 +143,16 @@ tr.q td:first-child{background:var(--y);color:var(--on)}
 .hall .w{font:800 24px/1.1 "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase}
 .hall .w.no{color:var(--mute);font-size:19px}
 .hall button{align-self:flex-start;margin-top:4px}
+.mf{flex-wrap:wrap;align-items:center}
+.mf .hr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-right:auto}
+.mf .hr input{width:84px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--ink);font:600 15px Barlow,sans-serif}
+.hora{color:var(--y);font-weight:700}
+.sc.wo{font-size:20px;min-width:66px}
+.pre{white-space:pre-line;margin:0}
+.info textarea,.hall .hin{width:100%;border-radius:12px;border:1px solid var(--line);background:#000;color:var(--ink);font:16px/1.5 Barlow,sans-serif;padding:12px}
+.hall .hin{min-height:46px;padding:0 12px}
+.aviso{margin:6px 0 4px;border:1px solid var(--y);border-radius:16px;padding:12px 16px;background:#ffd20010}
+.aviso b{display:block;font:800 16px "Barlow Condensed",sans-serif;font-style:italic;text-transform:uppercase;color:var(--y);margin-bottom:2px}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 /* duplas e regras */
 .duplas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
@@ -200,7 +210,7 @@ footer .cta{color:var(--ink);font:900 22px/1 "Barlow Condensed",sans-serif;font-
     <button class="tab" role="tab" data-v="grupos">Grupos</button>
     <button class="tab" role="tab" data-v="chave"><span class="lg">Semifinal e final</span><span class="sm">Finais</span></button>
     <button class="tab" role="tab" data-v="duplas">Duplas</button>
-    <button class="tab" role="tab" data-v="regras">Regras</button>
+    <button class="tab" role="tab" data-v="regras">Info</button>
   </div>
 </div></div>
 <main class="wrap">
@@ -209,6 +219,7 @@ footer .cta{color:var(--ink);font:900 22px/1 "Barlow Condensed",sans-serif;font-
     <button class="btn" id="org" aria-pressed="false">Área do organizador</button>
     <p class="note" id="status">Carregando…</p>
   </div>
+  <div id="aviso"></div>
   <section id="v"></section>
 </main>
 <footer class="wrap"><div class="fl">__ESCUDO2__<span>CT Moska · Futevôlei · RJ<br>Patrocínio Genial Investimentos</span></div><span class="cta">Chama sua dupla e <span class="brush">vem participar!</span></span></footer>
@@ -238,11 +249,12 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let D={c:{}},cat="av",view="jogos",org=false,isOrg=false,api=null;
 try{const x=JSON.parse(localStorage.getItem("moska-ui")||"{}");if(CATS.some(c=>c.id===x.cat))cat=x.cat;if(["jogos","grupos","chave","duplas","regras"].includes(x.view))view=x.view}catch(e){}
-const C=(id=cat)=>{const c=D.c[id]||{};return{id,n:c.n||{},s:c.s||{},ov:c.ov||{},live:c.live||""}};
+const C=(id=cat)=>{const c=D.c[id]||{};return{id,n:c.n||{},s:c.s||{},ov:c.ov||{},live:c.live||"",h:c.h||"",hr:c.hr||{},wo:c.wo||{}}};
+const G=()=>D.c._g||{};
 const catOf=id=>CATS.find(c=>c.id===id);
 const mName=id=>id==="SF1"?"Semifinal 1":id==="SF2"?"Semifinal 2":id==="F"?"Final":`Grupo ${id[0]} · Jogo ${id[2]}`;
 
-function score(id,c=C()){const x=c.s[id];if(!x)return null;const a=parseInt(x[0],10),b=parseInt(x[1],10);return isNaN(a)||isNaN(b)?null:[a,b]}
+function score(id,c=C()){const wo=c.wo[id];if(wo)return wo==="a"?[1,0]:[0,1];const x=c.s[id];if(!x)return null;const a=parseInt(x[0],10),b=parseInt(x[1],10);return isNaN(a)||isNaN(b)?null:[a,b]}
 function done(id,c=C()){const s=score(id,c);return !!s&&s[0]!==s[1]}
 function team(m,side,c=C()){const o=c.ov[m.id+side];if(o)return o;const r=m[side];if(typeof r==="string")return r;
  if(r.w){if(!done(r.w,c))return null;const p=byId[r.w],s=score(r.w,c),A=team(p,"a",c),B=team(p,"b",c);return A&&B?(s[0]>s[1]?A:B):null}
@@ -257,20 +269,22 @@ function table(g,c=C()){
  const T=Object.fromEntries([1,2,3].map(i=>[g+i,{t:g+i,j:0,v:0,d:0,pf:0,pc:0}]));
  for(const t of Object.keys(T))if(vaga(t,c))delete T[t];
  for(const m of M.filter(x=>x.g===g&&active(x,c))){if(!done(m.id,c))continue;const[a,b]=score(m.id,c),A=T[m.a],B=T[m.b];
-  A.j++;B.j++;A.pf+=a;A.pc+=b;B.pf+=b;B.pc+=a;if(a>b){A.v++;B.d++}else{B.v++;A.d++}}
+  A.j++;B.j++;if(!c.wo[m.id]){A.pf+=a;A.pc+=b;B.pf+=b;B.pc+=a}if(a>b){A.v++;B.d++}else{B.v++;A.d++}}
  return Object.values(T).sort((x,y)=>y.v-x.v||(y.pf-y.pc)-(x.pf-x.pc)||y.pf-x.pf||x.t.localeCompare(y.t))}
-function status(m,c=C()){if(done(m.id,c))return["done","Encerrado"];if(c.live===m.id)return["live","Ao vivo"];const s=score(m.id,c);if(s&&s[0]===s[1])return["","Confira"];return["","A jogar"]}
+function status(m,c=C()){if(c.wo[m.id])return["done","W.O."];if(done(m.id,c))return["done","Encerrado"];if(c.live===m.id)return["live","Ao vivo"];const s=score(m.id,c);if(s&&s[0]===s[1])return["","Confira"];return["","A jogar"]}
 
 function side(m,sd,s,w){
  const c=C(),t=team(m,sd),i=sd==="a"?0:1,cls=w==null?"":(w===i?"win":"lose");
  const nm=t?`<div class="tn">${esc(tName(t))}</div><div class="tid">Dupla ${t}</div>`:`<div class="tn tbd">${esc(label(m,sd))}</div>`;
  const v=c.s[m.id]?.[i]??"";
- const sc=org&&t?`<input inputmode="numeric" aria-label="Pontos ${esc(tName(t))}" data-m="${m.id}" data-i="${i}" value="${esc(v)}">`:(s?s[i]:"–");
- return`<div class="t ${cls}"><div>${nm}</div><div class="sc${s||(org&&t)?"":" e"}">${sc}</div></div>`}
+ const wo=c.wo[m.id],inp=org&&t&&!wo;
+ const sc=wo?(w===i?"V":"W.O."):inp?`<input inputmode="numeric" aria-label="Pontos ${esc(tName(t))}" data-m="${m.id}" data-i="${i}" value="${esc(v)}">`:(s?s[i]:"–");
+ return`<div class="t ${cls}"><div>${nm}</div><div class="sc${s||inp?"":" e"}${wo?" wo":""}">${sc}</div></div>`}
 function card(m){
  const c=C(),s=score(m.id),[k,txt]=status(m),w=done(m.id)?(s[0]>s[1]?0:1):null;
- const ctl=org&&team(m,"a")&&team(m,"b")?`<div class="mf"><button data-live="${m.id}">${c.live===m.id?"Tirar do ao vivo":"Ao vivo"}</button><button data-clr="${m.id}">Limpar</button></div>`:"";
- return`<article class="m ${k==="live"?"live":""}"><div class="mh"><span>${mName(m.id)} · Quadra ${catOf(cat).q}</span><span class="chip ${k}">${txt}</span></div>${side(m,"a",s,w)}${side(m,"b",s,w)}${s&&s[0]===s[1]?'<div class="warn">Placar empatado: confira.</div>':""}${ctl}</article>`}
+ const A=team(m,"a"),B=team(m,"b"),fn=t=>esc(tName(t).split("/")[0].trim());
+ const ctl=org&&A&&B?`<div class="mf"><label class="hr">Horário <input data-hr="${m.id}" value="${esc(c.hr[m.id]||"")}" placeholder="09:30" maxlength="12" autocomplete="off"></label>${c.wo[m.id]?`<button data-unwo="${m.id}">Desfazer W.O.</button>`:`<button data-wo="${m.id}" data-side="b" title="${esc(tName(A))} faltou">W.O. de ${fn(A)}</button><button data-wo="${m.id}" data-side="a" title="${esc(tName(B))} faltou">W.O. de ${fn(B)}</button>`}<button data-live="${m.id}">${c.live===m.id?"Tirar do ao vivo":"Ao vivo"}</button><button data-clr="${m.id}">Limpar</button></div>`:"";
+ return`<article class="m ${k==="live"?"live":""}"><div class="mh"><span>${c.hr[m.id]?`<b class="hora">${esc(c.hr[m.id])}</b> · `:""}${mName(m.id)} · Quadra ${catOf(cat).q}</span><span class="chip ${k}">${txt}</span></div>${side(m,"a",s,w)}${side(m,"b",s,w)}${s&&s[0]===s[1]?'<div class="warn">Placar empatado: confira.</div>':""}${ctl}</article>`}
 
 const V={
  jogos:()=>{if(!GR.some(g=>[1,2,3].some(i=>!vaga(g+i))))return`<div class="m" style="margin-top:18px"><h3 style="margin:0 0 4px">Duplas ainda não definidas</h3><p class="note">Assim que a organização cadastrar as duplas de ${esc(catOf(cat).nome)} na aba Duplas, os jogos aparecem aqui.</p></div>`;
@@ -279,24 +293,34 @@ const V={
  chave:()=>{const f=done("F")?(()=>{const s=score("F");return tName(s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b"))})():"";
   return`<h2><span class="brush">Chave</span> ${esc(catOf(cat).nome)}<small>Semifinal: 1º A x 1º B e 1º C x 1º D</small></h2><div class="br"><div class="semis">${card(byId.SF1)}${card(byId.SF2)}</div><svg viewBox="0 0 56 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50H28V150H0M28 100H56" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fin">${card(byId.F)}</div></div>${f?`<div class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg><div><span class="tid">Campeões · ${esc(catOf(cat).nome)}</span><br><b>${esc(f)}</b></div><div class="act"><button data-card="${cat}">Card dos campeões</button><button data-party="1">Comemorar de novo</button></div></div>`:""}${hall()}`},
  duplas:()=>`<p class="note" style="margin-top:14px">${org?"Digite o nome dos dois atletas de cada dupla (ex.: João / Pedro). Salva sozinho.":"Duplas da categoria "+esc(catOf(cat).nome)+"."}</p>`+GR.map(g=>`<h2><span class="brush">Grupo ${g}</span></h2><div class="duplas">${[1,2,3].filter(i=>org||!vaga(g+i)).map(i=>{const t=g+i;return org?`<div class="m"><label for="n-${t}">Dupla ${t}</label><input id="n-${t}" data-n="${t}" value="${esc(raw(t))}" placeholder="Vaga · Atleta 1 / Atleta 2" autocomplete="off"></div>`:`<div class="m"><div class="tid">Dupla ${t}</div><div class="tn">${esc(tName(t))}</div></div>`}).join("")}</div>`).join(""),
- regras:()=>`<div class="rules" style="margin-top:18px">
+ regras:()=>{const g=G(),ta=(k,ph)=>`<textarea data-g="${k}" rows="4" placeholder="${ph}">${esc(g[k]||"")}</textarea>`;
+  return`<h2><span class="brush">Avisos</span><small>Da organização</small></h2>
+  <div class="m info">${org?ta("aviso","Ex.: Cheguem 30 minutos antes. Os horários podem adiantar ou atrasar."):g.aviso?`<p class="pre">${esc(g.aviso)}</p>`:`<p class="note">Nenhum aviso no momento.</p>`}</div>
+  <h2><span class="brush">Premiação</span><small>Troféus e mimos para os campeões</small></h2>
+  <div class="m info">${org?ta("premio","Ex.: Troféu para campeões e vices de cada categoria + kit especial."):g.premio?`<p class="pre">${esc(g.premio)}</p>`:`<p class="note">A premiação será divulgada em breve.</p>`}</div>
+  <h2><span class="brush">Horários</span><small>Por categoria</small></h2>
+  <div class="hall">${CATS.map(k=>{const h=C(k.id).h;return`<div class="m"><span class="cn">${esc(k.nome)}</span>${org?`<input class="hin" data-h="${k.id}" value="${esc(h)}" placeholder="Ex.: Sábado, 9h" maxlength="40" autocomplete="off">`:`<span class="w ${h?"":"no"}">${h?esc(h):"A divulgar"}</span>`}<span class="tid">Quadra ${k.q}</span></div>`}).join("")}</div>
+  <h2><span class="brush">Regras</span></h2>
+  <div class="rules">
+  <div class="m"><span class="big">30 min</span><h3>Chegada</h3><p>Chegue pelo menos 30 minutos antes do horário da sua categoria. Os jogos podem ser adiantados ou atrasados.</p></div>
+  <div class="m"><span class="big">10 min</span><h3>W.O.</h3><p>Tolerância de 10 minutos após a chamada do jogo. Passou desse prazo, a dupla perde por W.O., sem exceções.</p></div>
   <div class="m"><span class="big">4</span><h3>Categorias</h3><p>Open Avançado, Open Misto, Intermediário e Iniciante. Até 12 duplas por categoria.</p></div>
   <div class="m"><span class="big">4 × 3</span><h3>Grupos</h3><p>Quatro grupos com três duplas cada. Todos se enfrentam dentro do grupo.</p></div>
   <div class="m"><span class="big">1º</span><h3>Classificação</h3><p>Passa só o primeiro de cada grupo. Semifinal: 1º A x 1º B e 1º C x 1º D. Depois, a final.</p></div>
-  <div class="m"><span class="big">Pontos</span><h3>Desempate</h3><p>O critério de desempate é a pontuação: saldo de pontos e, se continuar empatado, pontos feitos.</p></div>
+  <div class="m"><span class="big">Pontos</span><h3>Desempate</h3><p>O critério de desempate é a pontuação: saldo de pontos e, se continuar empatado, pontos feitos. Jogo de W.O. conta a vitória, mas não entra no saldo.</p></div>
   <div class="m"><span class="big">18×9</span><h3>Open Avançado e Open Misto</h3><p>Jogam na quadra 18×9.</p></div>
-  <div class="m"><span class="big">16×8</span><h3>Intermediário e Iniciantes</h3><p>Jogam na quadra 16×8.</p></div>`};
+  <div class="m"><span class="big">16×8</span><h3>Intermediário e Iniciante</h3><p>Jogam na quadra 16×8.</p></div></div>`}};
 
 function spot(){
  const c=catOf(cat),cc=C();let m=AM().find(x=>x.id===cc.live&&!done(x.id)),lv=!!m;
  if(!m)m=AM().find(x=>!done(x.id)&&team(x,"a")&&team(x,"b"));
- const h=(k,t)=>`<div class="k"><b>${k}</b><span>${esc(c.nome)} · Quadra ${c.q}</span></div>`;
+ const h=(k,t)=>`<div class="k"><b>${k}</b><span>${esc(c.nome)} · Quadra ${c.q}${cc.h?" · "+esc(cc.h):""}</span></div>`;
  if(done("F")){const s=score("F"),w=s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b");return h("Campeões")+`<div class="vs w"><div class="n">${esc(tName(w))}</div><div class="p">1º</div></div>`}
  if(!m)return h("Agora na quadra")+`<p class="e">Duplas desta categoria ainda não definidas.</p>`;
  const s=score(m.id);
  return h(lv?'<span class="dot"></span>Ao vivo':"Próximo jogo")+["a","b"].map((sd,i)=>`<div class="vs"><div class="n">${esc(tName(team(m,sd)))}</div><div class="p${s?"":" e"}">${s?s[i]:"–"}</div></div>`).join("")+`<p class="e" style="font-size:13px">${mName(m.id)}</p>`}
-function champOf(id){const c=C(id);if(!done("F",c))return null;const s=score("F",c),aw=s[0]>s[1],w=team(byId.F,aw?"a":"b",c),l=team(byId.F,aw?"b":"a",c);return{w:tName(w,c),l:tName(l,c),p:aw?s:[s[1],s[0]]}}
-function hall(){return`<h2><span class="brush">Hall dos campeões</span><small>Todas as categorias</small></h2><div class="hall">${CATS.map(c=>{const h=champOf(c.id);return`<div class="m ${h?"got":""}"><span class="cn">${esc(c.nome)}</span>${h?`<span class="w">${esc(h.w)}</span><span class="tid">Final: ${h.p[0]} x ${h.p[1]} sobre ${esc(h.l)}</span><button class="btn" data-card="${c.id}">Card dos campeões</button>`:`<span class="w no">Em disputa</span>`}</div>`}).join("")}</div>`}
+function champOf(id){const c=C(id);if(!done("F",c))return null;const s=score("F",c),aw=s[0]>s[1],w=team(byId.F,aw?"a":"b",c),l=team(byId.F,aw?"b":"a",c);return{w:tName(w,c),l:tName(l,c),p:aw?s:[s[1],s[0]],wo:!!c.wo.F}}
+function hall(){return`<h2><span class="brush">Hall dos campeões</span><small>Todas as categorias</small></h2><div class="hall">${CATS.map(c=>{const h=champOf(c.id);return`<div class="m ${h?"got":""}"><span class="cn">${esc(c.nome)}</span>${h?`<span class="w">${esc(h.w)}</span><span class="tid">${h.wo?`Final: W.O. sobre ${esc(h.l)}`:`Final: ${h.p[0]} x ${h.p[1]} sobre ${esc(h.l)}`}</span><button class="btn" data-card="${c.id}">Card dos campeões</button>`:`<span class="w no">Em disputa</span>`}</div>`}).join("")}</div>`}
 // comemoração: confete preto e amarelo
 function party(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;let cv=$("fx");if(!cv){cv=document.createElement("canvas");cv.id="fx";document.body.append(cv)}
  const x=cv.getContext("2d"),W=cv.width=innerWidth*devicePixelRatio,H=cv.height=innerHeight*devicePixelRatio,k=devicePixelRatio;
@@ -323,16 +347,17 @@ async function makeCard(id){
  x.fillStyle="#ffd200";x.font='800 italic 52px "Barlow Condensed",sans-serif';x.fillText(c.nome.toUpperCase(),W/2,850);
  let fs=104;x.font=`900 italic ${fs}px "Barlow Condensed",sans-serif`;const nm=h.w.toUpperCase();while(x.measureText(nm).width>W-120&&fs>50){fs-=4;x.font=`900 italic ${fs}px "Barlow Condensed",sans-serif`}
  x.fillStyle="#fff";x.fillText(nm,W/2,990);
- x.font='600 34px Barlow,sans-serif';x.fillStyle="#cfcac0";x.fillText(`Final: ${h.p[0]} x ${h.p[1]} sobre ${h.l}`,W/2,1065);
+ x.font='600 34px Barlow,sans-serif';x.fillStyle="#cfcac0";x.fillText(h.wo?`Final vencida por W.O. sobre ${h.l}`:`Final: ${h.p[0]} x ${h.p[1]} sobre ${h.l}`,W/2,1065);
  x.fillStyle="#ffd200";x.fillRect(0,1180,W,90);x.fillStyle="#0a0a0a";x.font='800 italic 40px "Barlow Condensed",sans-serif';x.fillText("CT MOSKA · FUTEVÔLEI · RJ",W/2,1240);
  x.fillStyle="#a19d94";x.font='600 26px Barlow,sans-serif';x.fillText("Patrocínio Genial Investimentos",W/2,1318);
  const blob=await new Promise(r=>cv.toBlob(r,"image/png"));const file=new File([blob],`campeoes-${id}.png`,{type:"image/png"});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Campeões "+c.nome});return}}catch(e){if(e.name==="AbortError")return}
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;document.body.append(a);a.click();a.remove();toast("Card baixado! Mande no grupo.")}
 function render(){
+ {const a=view!=="regras"&&G().aviso;$("aviso").innerHTML=a?`<div class="aviso"><b>Aviso da organização</b><p class="pre">${esc(a)}</p></div>`:""}
  $("spot").innerHTML=spot();setTimeout(celebrate,300);
- const a=document.activeElement,keep=a&&(a.dataset.m?`[data-m="${a.dataset.m}"][data-i="${a.dataset.i}"]`:a.dataset.n?`[data-n="${a.dataset.n}"]`:null);
- $("cats").innerHTML=CATS.map(c=>{const cc=C(c.id),n=AM(cc).filter(m=>done(m.id,cc)).length,tot=AM(cc).length;return`<button class="cat" data-c="${c.id}" aria-pressed="${c.id===cat}">${c.nome}<small>Quadra ${c.q} · ${GR.some(g=>[1,2,3].some(i=>!vaga(g+i,cc)))?n+"/"+tot+" jogos":"duplas a definir"}</small></button>`}).join("");
+ const a=document.activeElement,keep=a&&(a.dataset.m?`[data-m="${a.dataset.m}"][data-i="${a.dataset.i}"]`:a.dataset.n?`[data-n="${a.dataset.n}"]`:a.dataset.hr?`[data-hr="${a.dataset.hr}"]`:a.dataset.h?`[data-h="${a.dataset.h}"]`:a.dataset.g?`[data-g="${a.dataset.g}"]`:null);
+ $("cats").innerHTML=CATS.map(c=>{const cc=C(c.id),n=AM(cc).filter(m=>done(m.id,cc)).length,tot=AM(cc).length;return`<button class="cat" data-c="${c.id}" aria-pressed="${c.id===cat}">${c.nome}<small>Quadra ${c.q}${cc.h?" · "+esc(cc.h):""} · ${GR.some(g=>[1,2,3].some(i=>!vaga(g+i,cc)))?n+"/"+tot+" jogos":"duplas a definir"}</small></button>`}).join("");
  for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===view);
  $("v").innerHTML=V[view]();
  {let dn=0,tt=0,du=0;for(const c of CATS){const cc=C(c.id);const am=AM(cc);dn+=am.filter(m=>done(m.id,cc)).length;tt+=am.length;du+=SL.filter(t=>!vaga(t,cc)).length}$("prog").textContent=dn+"/"+tt;$("nd").textContent=du}
@@ -352,14 +377,19 @@ $("cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;view=b.dataset.v;ui();render()});
 $("v").addEventListener("input",e=>{const t=e.target;
  if(t.dataset.m){const v=t.value.replace(/\D/g,"").slice(0,2);t.value=v;const x=[...(C().s[t.dataset.m]||["",""])];x[+t.dataset.i]=v;const lv=C().live===t.dataset.m;put([cat,"s",t.dataset.m],x);if(lv&&done(t.dataset.m))put([cat,"live"],"");render()}
- if(t.dataset.n){put([cat,"n",t.dataset.n],t.value.slice(0,60))}});
-$("v").addEventListener("change",e=>{if(e.target.dataset.n)render()});
+ if(t.dataset.n){put([cat,"n",t.dataset.n],t.value.slice(0,60))}
+ if(t.dataset.hr){put([cat,"hr",t.dataset.hr],t.value.slice(0,12))}
+ if(t.dataset.h){put([t.dataset.h,"h"],t.value.slice(0,40))}
+ if(t.dataset.g){put(["_g",t.dataset.g],t.value.slice(0,600))}});
+$("v").addEventListener("change",e=>{const d=e.target.dataset;if(d.n||d.hr||d.h||d.g)render()});
 $("v").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.card)return makeCard(b.dataset.card);
  if(b.dataset.party)return party();
+ if(b.dataset.wo){put([cat,"wo",b.dataset.wo],b.dataset.side,1);if(C().live===b.dataset.wo)put([cat,"live"],"",1);render();toast("W.O. registrado.");return}
+ if(b.dataset.unwo){put([cat,"wo",b.dataset.unwo],undefined,1);render();return}
  if(b.dataset.clr&&!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar limpar?";b.style.borderColor="var(--live)";setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent="Limpar";b.style.borderColor=""}},3000);return}
  if(b.dataset.live){put([cat,"live"],C().live===b.dataset.live?"":b.dataset.live,1);render()}
- if(b.dataset.clr){put([cat,"s",b.dataset.clr],undefined,1);if(C().live===b.dataset.clr)put([cat,"live"],"",1);render()}});
+ if(b.dataset.clr){put([cat,"s",b.dataset.clr],undefined,1);if(C().wo[b.dataset.clr])put([cat,"wo",b.dataset.clr],undefined,1);if(C().live===b.dataset.clr)put([cat,"live"],"",1);render()}});
 const setOrg=v=>{org=v;$("org").setAttribute("aria-pressed",v);$("org").textContent=v?"Sair da área do organizador":"Área do organizador";render()};
 $("org").addEventListener("click",()=>{if(org)return setOrg(false);if(!api||isOrg)return setOrg(true);$("pw").value="";$("pwerr").textContent="";$("pdlg").showModal();$("pw").focus()});
 $("pcancel").addEventListener("click",()=>$("pdlg").close());
@@ -367,11 +397,12 @@ $("pform").addEventListener("submit",async e=>{e.preventDefault();const v=$("pw"
  try{await api.login(v);isOrg=true;$("pdlg").close();setOrg(true);toast("Liberado! Pode lançar placares e duplas.")}catch(err){$("pwerr").textContent="Senha errada. Confira com a organização."}finally{$("pok").disabled=false}});
 
 function waText(){
- const c=catOf(cat),L=[`*🏐 Torneio Interno CT Moska*`,`*${c.nome}* · quadra ${c.q}`,""];
+ const c=catOf(cat),L=[`*🏐 Torneio Interno CT Moska*`,`*${c.nome}* · quadra ${c.q}${C().h?" · "+C().h:""}`,""];
+ if(G().aviso)L.push("📣 *Aviso:* "+G().aviso,"");
  const nm=(m,sd)=>{const t=team(m,sd);return t?tName(t):label(m,sd)};
  const lv=M.find(m=>m.id===C().live&&!done(m.id));if(lv)L.push(`🔴 *Ao vivo:* ${nm(lv,"a")} x ${nm(lv,"b")}`,"");
- const fin=AM().filter(m=>done(m.id));if(fin.length){L.push("*✅ Resultados*");fin.forEach(m=>{const s=score(m.id);L.push(`${mName(m.id)}: ${nm(m,"a")} *${s[0]} x ${s[1]}* ${nm(m,"b")}`)});L.push("")}
- const nx=AM().filter(m=>!done(m.id)&&m.id!==C().live).slice(0,4);if(nx.length){L.push("*⏭️ Próximos jogos*");nx.forEach(m=>L.push(`${mName(m.id)}: ${nm(m,"a")} x ${nm(m,"b")}`));L.push("")}
+ const fin=AM().filter(m=>done(m.id));if(fin.length){L.push("*✅ Resultados*");fin.forEach(m=>{const s=score(m.id),wo=C().wo[m.id];L.push(wo?`${mName(m.id)}: *${nm(m,wo)}* venceu por W.O.`:`${mName(m.id)}: ${nm(m,"a")} *${s[0]} x ${s[1]}* ${nm(m,"b")}`)});L.push("")}
+ const nx=AM().filter(m=>!done(m.id)&&m.id!==C().live).slice(0,4);if(nx.length){L.push("*⏭️ Próximos jogos*");nx.forEach(m=>L.push(`${C().hr[m.id]?C().hr[m.id]+" · ":""}${mName(m.id)}: ${nm(m,"a")} x ${nm(m,"b")}`));L.push("")}
  for(const g of GR){L.push(`*Grupo ${g}*`);table(g).forEach((r,i)=>L.push(`${i+1}º ${tName(r.t)} — ${r.v}V (saldo ${r.pf-r.pc>0?"+":""}${r.pf-r.pc})`));L.push("")}
  if(done("F")){const s=score("F");L.push(`*🏆 CAMPEÕES: ${tName(s[0]>s[1]?team(byId.F,"a"):team(byId.F,"b"))}*`)}
  if(SITE)L.push("","Acompanhe ao vivo: "+SITE);
@@ -393,7 +424,7 @@ else (async()=>{
    login:async s=>{const u=auth.currentUser||(await signInAnonymously(auth)).user;await setDoc(doc(fs,"organizadores",u.uid),{senha:s,em:new Date().toLocaleString("pt-BR")})}};
   const to=setTimeout(()=>{$("status").textContent="Demorando para carregar… confira a conexão."},10000);
   onSnapshot(REF,d=>{clearTimeout(to);if(!pend.size){D=d.exists()&&d.data().c?d.data():{c:{}}}
-   $("status").textContent="Ao vivo: atualiza sozinho para todo mundo.";const a=document.activeElement;if(!(a&&(a.dataset.m||a.dataset.n)))render()},
+   $("status").textContent="Ao vivo: atualiza sozinho para todo mundo.";const a=document.activeElement;if(!(a&&(a.dataset.m||a.dataset.n||a.dataset.hr||a.dataset.h||a.dataset.g)))render()},
    ()=>{clearTimeout(to);$("status").textContent="Não consegui carregar os placares agora."});
   onAuthStateChanged(auth,async u=>{if(!u)return;try{isOrg=(await getDoc(doc(fs,"organizadores",u.uid))).exists()}catch(e){isOrg=false}});
  }catch(e){$("status").textContent="Não consegui conectar. Recarregue a página."}
