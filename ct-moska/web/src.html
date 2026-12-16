@@ -249,8 +249,9 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let D={c:{}},cat="av",view="jogos",org=false,isOrg=false,api=null;
 try{const x=JSON.parse(localStorage.getItem("moska-ui")||"{}");if(CATS.some(c=>c.id===x.cat))cat=x.cat;if(["jogos","grupos","chave","duplas","regras"].includes(x.view))view=x.view}catch(e){}
-const C=(id=cat)=>{const c=D.c[id]||{};return{id,n:c.n||{},s:c.s||{},ov:c.ov||{},live:c.live||"",h:c.h||"",hr:c.hr||{},wo:c.wo||{}}};
+const C=(id=cat)=>{const c=D.c[id]||{};return{id,n:c.n||{},s:c.s||{},ov:c.ov||{},live:c.live||"",h:("h" in c&&c.h)?c.h:(HDEF[id]||""),hr:c.hr||{},wo:c.wo||{}}};
 const G=()=>D.c._g||{};
+const HDEF={av:"7h",mi:"9h",in:"11h",ini:"13h"};
 const catOf=id=>CATS.find(c=>c.id===id);
 const mName=id=>id==="SF1"?"Semifinal 1":id==="SF2"?"Semifinal 2":id==="F"?"Final":`Grupo ${id[0]} · Jogo ${id[2]}`;
 
